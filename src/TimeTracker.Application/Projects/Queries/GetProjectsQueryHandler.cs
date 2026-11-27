@@ -26,6 +26,9 @@ public class GetProjectsQueryHandler(
             .Where(p => isEmployer || p.IsOpenTo(userId))
             .ToList();
 
+        var clientNames = (await unitOfWork.Clients.GetAllAsync(includeInactive: true, cancellationToken))
+            .ToDictionary(c => c.Id, c => c.Name);
+
         var projectEntries = await unitOfWork.TimeEntries.GetAllWithProjectIdAsync(cancellationToken);
 
         var currentMonth = DateTime.UtcNow.Month;
@@ -42,7 +45,8 @@ public class GetProjectsQueryHandler(
             return new ProjectDto(
                 p.Id,
                 p.Name,
-                p.ClientName,
+                p.ClientId,
+                p.ClientId is { } clientId ? clientNames.GetValueOrDefault(clientId) : null,
                 p.IsActive,
                 Math.Round(lifetime, 2),
                 Math.Round(thisMonth, 2),

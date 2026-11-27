@@ -266,7 +266,6 @@
     "addNew": "Add a project",
     "editProject": "Edit project",
     "name": "Project name",
-    "clientName": "Client name",
     "optional": "Optional",
     "createProject": "Create project",
     "confirmDeactivate": "Are you sure you want to archive the project '{{name}}'?",
@@ -301,7 +300,13 @@
     "budgetUsed": "{{percent}}% of {{budget}}",
     "allTime": "All time",
     "noHoursYet": "No hours logged yet.",
-    "total": "Total"
+    "total": "Total",
+    "client": "Client",
+    "createClient": "Create client “{{name}}”",
+    "tabs": {
+      "projects": "Projects",
+      "clients": "Clients"
+    }
   },
   "nav": {
     "planboard": "Planboard",
@@ -718,5 +723,22 @@
     "banner": "{{admin}}, you're signed in as {{name}} ({{company}}) for support. Everything you change shows in the company's activity log.",
     "end": "Back to my account",
     "accountLocked": "While signed in as someone else, you can't change their password. Their language changes only for you."
+  },
+  "clients": {
+    "addNew": "Add a client",
+    "edit": "Edit client",
+    "name": "Client name",
+    "externalId": "Accounting code",
+    "externalIdHint": "The client’s code in your accounting or invoicing software.",
+    "create": "Add client",
+    "table": {
+      "name": "Name",
+      "externalId": "Accounting code",
+      "projects": "Projects",
+      "thisMonth": "This month",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "none": "No clients yet. They’re also added when you type a new one on a project."
   }
 }

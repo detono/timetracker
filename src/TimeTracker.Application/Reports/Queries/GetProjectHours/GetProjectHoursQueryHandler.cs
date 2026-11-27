@@ -29,6 +29,8 @@ public class GetProjectHoursQueryHandler(
         var entries = await unitOfWork.TimeEntries.GetForUsersAsync(userIds, request.From, request.To, cancellationToken);
         var projects = (await unitOfWork.Projects.GetAllAsync(includeInactive: true, cancellationToken))
             .ToDictionary(p => p.Id);
+        var clientNames = (await unitOfWork.Clients.GetAllAsync(includeInactive: true, cancellationToken))
+            .ToDictionary(c => c.Id, c => c.Name);
 
         IReadOnlyList<ProjectHoursLineDto> lines = entries
             .GroupBy(e => e.ProjectId)
@@ -37,7 +39,7 @@ public class GetProjectHoursQueryHandler(
                 return new ProjectHoursLineDto(
                     project?.Id,
                     project?.Name,
-                    project?.ClientName,
+                    project?.ClientId is { } clientId ? clientNames.GetValueOrDefault(clientId) : null,
                     project?.IsBillable ?? false,
                     Math.Round(g.Sum(e => e.Duration.TotalHours), 2),
                     g.Count());

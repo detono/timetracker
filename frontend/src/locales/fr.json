@@ -20,7 +20,6 @@
     "addNew": "Ajouter un nouveau projet",
     "editProject": "Modifier le projet",
     "name": "Nom du projet",
-    "clientName": "Nom du client",
     "optional": "Optionnel",
     "createProject": "Créer le projet",
     "confirmDeactivate": "Êtes-vous sûr de vouloir archiver le projet '{{name}}' ?",
@@ -55,7 +54,13 @@
     "budgetUsed": "{{percent}} % de {{budget}}",
     "allTime": "Depuis le début",
     "noHoursYet": "Aucune heure encodée.",
-    "total": "Total"
+    "total": "Total",
+    "client": "Client",
+    "createClient": "Ajouter le client « {{name}} »",
+    "tabs": {
+      "projects": "Projets",
+      "clients": "Clients"
+    }
   },
   "timeEntryForm": {
     "errorSave": "Impossible d'enregistrer cette entrée.",
@@ -718,5 +723,22 @@
     "banner": "{{admin}}, vous êtes connecté comme {{name}} ({{company}}) pour l'assistance. Tout ce que vous modifiez apparaît dans le journal d'activité de l'entreprise.",
     "end": "Retour à mon compte",
     "accountLocked": "Connecté comme quelqu'un d'autre, vous ne pouvez pas changer son mot de passe. Sa langue ne change que pour vous."
+  },
+  "clients": {
+    "addNew": "Ajouter un client",
+    "edit": "Modifier le client",
+    "name": "Nom du client",
+    "externalId": "Code comptable",
+    "externalIdHint": "Le code du client dans votre logiciel de comptabilité ou de facturation.",
+    "create": "Ajouter le client",
+    "table": {
+      "name": "Nom",
+      "externalId": "Code comptable",
+      "projects": "Projets",
+      "thisMonth": "Ce mois-ci",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "none": "Pas encore de clients. Ils sont aussi ajoutés quand vous en saisissez un nouveau sur un projet."
   }
 }

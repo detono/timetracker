@@ -93,6 +93,40 @@ namespace TimeTracker.Infrastructure.Migrations
                     b.ToTable("AuditEntries", (string)null);
                 });
 
+            modelBuilder.Entity("TimeTracker.Domain.Entities.Client", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("Clients");
+                });
+
             modelBuilder.Entity("TimeTracker.Domain.Entities.HourType", b =>
                 {
                     b.Property<Guid>("Id")
@@ -347,8 +381,8 @@ namespace TimeTracker.Infrastructure.Migrations
                         .HasPrecision(9, 2)
                         .HasColumnType("numeric(9,2)");
 
-                    b.Property<string>("ClientName")
-                        .HasColumnType("text");
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -372,6 +406,8 @@ namespace TimeTracker.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
 
                     b.HasIndex("TenantId");
 
@@ -894,6 +930,15 @@ namespace TimeTracker.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TimeTracker.Domain.Entities.Client", b =>
+                {
+                    b.HasOne("TimeTracker.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TimeTracker.Domain.Entities.HourType", b =>
                 {
                     b.HasOne("TimeTracker.Domain.Entities.Tenant", null)
@@ -970,6 +1015,11 @@ namespace TimeTracker.Infrastructure.Migrations
 
             modelBuilder.Entity("TimeTracker.Domain.Entities.Project", b =>
                 {
+                    b.HasOne("TimeTracker.Domain.Entities.Client", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("TimeTracker.Domain.Entities.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

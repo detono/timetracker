@@ -20,7 +20,6 @@
     "addNew": "Nieuw project toevoegen",
     "editProject": "Project bewerken",
     "name": "Projectnaam",
-    "clientName": "Klantnaam",
     "optional": "Optioneel",
     "createProject": "Project aanmaken",
     "confirmDeactivate": "Weet je zeker dat je het project '{{name}}' wilt archiveren?",
@@ -55,7 +54,13 @@
     "budgetUsed": "{{percent}}% van {{budget}}",
     "allTime": "Altijd",
     "noHoursYet": "Nog geen uren geregistreerd.",
-    "total": "Totaal"
+    "total": "Totaal",
+    "client": "Klant",
+    "createClient": "Klant “{{name}}” toevoegen",
+    "tabs": {
+      "projects": "Projecten",
+      "clients": "Klanten"
+    }
   },
   "timeEntryForm": {
     "errorSave": "Kon deze registratie niet opslaan.",
@@ -718,5 +723,22 @@
     "banner": "{{admin}}, je bent voor ondersteuning aangemeld als {{name}} ({{company}}). Alles wat je wijzigt, verschijnt in het activiteitenlog van het bedrijf.",
     "end": "Terug naar mijn account",
     "accountLocked": "Aangemeld als iemand anders kun je hun wachtwoord niet wijzigen. Hun taal verandert enkel voor jou."
+  },
+  "clients": {
+    "addNew": "Klant toevoegen",
+    "edit": "Klant bewerken",
+    "name": "Klantnaam",
+    "externalId": "Boekhoudcode",
+    "externalIdHint": "De code van de klant in je boekhoud- of facturatiesoftware.",
+    "create": "Klant toevoegen",
+    "table": {
+      "name": "Naam",
+      "externalId": "Boekhoudcode",
+      "projects": "Projecten",
+      "thisMonth": "Deze maand",
+      "status": "Status",
+      "actions": "Acties"
+    },
+    "none": "Nog geen klanten. Ze worden ook toegevoegd als je bij een project een nieuwe intypt."
   }
 }

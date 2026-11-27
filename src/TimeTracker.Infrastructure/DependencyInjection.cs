@@ -32,6 +32,7 @@ public static class DependencyInjection {
         services.AddScoped<IHourTypeRepository, HourTypeRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
+        services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<ITenantMailSettingsRepository, TenantMailSettingsRepository>();
         services.AddScoped<IWorkScheduleRepository, WorkScheduleRepository>();

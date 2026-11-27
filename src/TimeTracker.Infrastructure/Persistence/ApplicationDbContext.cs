@@ -21,6 +21,7 @@ public class ApplicationDbContext(
     public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
     public DbSet<HourType> HourTypes => Set<HourType>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<Client> Clients => Set<Client>();
     public DbSet<TenantMailSettings> MailSettings => Set<TenantMailSettings>();
     public DbSet<WorkSchedule> WorkSchedules => Set<WorkSchedule>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
@@ -47,6 +48,7 @@ public class ApplicationDbContext(
 
         ConfigureTenantOwned<HourType>(modelBuilder);
         ConfigureTenantOwned<Project>(modelBuilder);
+        ConfigureTenantOwned<Client>(modelBuilder);
         ConfigureTenantOwned<TimeEntry>(modelBuilder);
         ConfigureTenantOwned<TenantMailSettings>(modelBuilder);
         ConfigureTenantOwned<WorkSchedule>(modelBuilder);

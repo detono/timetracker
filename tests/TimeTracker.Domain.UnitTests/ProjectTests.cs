@@ -7,9 +7,11 @@ namespace TimeTracker.Domain.UnitTests;
 
 public class ProjectTests {
     [Fact]
-    public void Create_KeepsBudgetAndBillable() {
-        var project = Project.Create("Website", "Acme", budgetHours: 120, isBillable: true);
+    public void Create_KeepsClientBudgetAndBillable() {
+        var clientId = Guid.NewGuid();
+        var project = Project.Create("Website", clientId, budgetHours: 120, isBillable: true);
 
+        project.ClientId.Should().Be(clientId);
         project.BudgetHours.Should().Be(120);
         project.IsBillable.Should().BeTrue();
         project.IsActive.Should().BeTrue();
@@ -26,6 +28,18 @@ public class ProjectTests {
         var project = Project.Create("Website");
         var update = () => project.Update("Website", null, budget);
         update.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Client_IsOptional_ButMustBeARealId() {
+        Project.Create("Internal").ClientId.Should().BeNull();
+
+        var create = () => Project.Create("Website", Guid.Empty);
+        create.Should().Throw<DomainException>();
+
+        var project = Project.Create("Website", Guid.NewGuid());
+        project.Update("Website", null);
+        project.ClientId.Should().BeNull();
     }
 
     [Fact]

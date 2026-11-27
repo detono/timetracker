@@ -1,10 +1,15 @@
 import { FormEvent, Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import { projectsApi } from "../api/projectsApi";
+import { clientsApi } from "../api/clientsApi";
 import { getAllUsers } from "../api/usersApi";
 import { extractErrorMessage } from "../api/client";
-import type { Project, ProjectBreakdown, UserAccount } from "../types";
+import type { Client, Project, ProjectBreakdown, UserAccount } from "../types";
 import { RowMenu } from "../components/RowMenu";
+import { ClientCombobox } from "../components/ClientCombobox";
+import { findClient } from "../utils/clients";
+import { ClientsPanel } from "../components/ClientsPanel";
 import { hoursToHm } from "../utils/dateRange";
 
 const emptyForm = {
@@ -21,10 +26,14 @@ type ProjectForm = typeof emptyForm;
 
 const fullName = (u: UserAccount) => `${u.firstName} ${u.lastName}`;
 
+const TABS = ["projects", "clients"] as const;
+type ProjectsTab = (typeof TABS)[number];
+
 export function ProjectsPage() {
     const { t } = useTranslation();
     const [projects, setProjects] = useState<Project[]>([]);
     const [people, setPeople] = useState<UserAccount[]>([]);
+    const [clients, setClients] = useState<Client[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -34,6 +43,30 @@ export function ProjectsPage() {
     const [editingProject, setEditingProject] = useState<Project | null>(null);
 
     const [expandedId, setExpandedId] = useState<string | null>(null);
+
+    // The open tab lives in the address (?tab=clients), like on the company page.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const requested = searchParams.get("tab") as ProjectsTab | null;
+    const tab: ProjectsTab = requested && TABS.includes(requested) ? requested : "projects";
+    const selectTab = (id: ProjectsTab) =>
+        setSearchParams(id === "projects" ? {} : { tab: id }, { replace: true });
+
+    function onTabKeyDown(e: React.KeyboardEvent) {
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length];
+        selectTab(next);
+        document.getElementById(`projects-tab-${next}`)?.focus();
+    }
+
+    const loadClients = useCallback(async () => {
+        try {
+            setClients(await clientsApi.getAll(true));
+        } catch (err) {
+            setError(extractErrorMessage(err));
+        }
+    }, []);
 
     const loadProjects = useCallback(async () => {
         setLoading(true);
@@ -51,7 +84,8 @@ export function ProjectsPage() {
 
     useEffect(() => {
         loadProjects();
-    }, [loadProjects]);
+        loadClients();
+    }, [loadProjects, loadClients]);
 
     async function handleSubmit(e: FormEvent) {
         e.preventDefault();
@@ -64,9 +98,12 @@ export function ProjectsPage() {
 
         setSaving(true);
         try {
+            // A name that matches a client sends that client; any other name is added as a new one.
+            const client = findClient(clients, form.clientName, editingProject?.clientId ?? null);
             const payload = {
                 name: form.name,
-                clientName: form.clientName.trim() === "" ? null : form.clientName,
+                clientId: client?.id ?? null,
+                clientName: client || form.clientName.trim() === "" ? null : form.clientName.trim(),
                 budgetHours: form.budgetHours.trim() === "" ? null : Number(form.budgetHours),
                 isBillable: form.isBillable,
                 memberIds: form.access === "members" ? form.memberIds : []
@@ -80,7 +117,7 @@ export function ProjectsPage() {
 
             setForm(emptyForm);
             setEditingProject(null);
-            await loadProjects();
+            await Promise.all([loadProjects(), loadClients()]);
         } catch (err) {
             setError(extractErrorMessage(err));
         } finally {
@@ -141,6 +178,27 @@ export function ProjectsPage() {
                 </div>
             </div>
 
+            <div className="tabs" role="tablist" aria-label={t('projects.title')} onKeyDown={onTabKeyDown}>
+                {TABS.map((id) => (
+                    <button
+                        key={id}
+                        id={`projects-tab-${id}`}
+                        type="button"
+                        role="tab"
+                        className={id === tab ? "tabs__tab is-active" : "tabs__tab"}
+                        aria-selected={id === tab}
+                        aria-controls="projects-tabpanel"
+                        tabIndex={id === tab ? 0 : -1}
+                        onClick={() => selectTab(id)}
+                    >
+                        {t(`projects.tabs.${id}`)}
+                    </button>
+                ))}
+            </div>
+
+            <div id="projects-tabpanel" role="tabpanel" aria-labelledby={`projects-tab-${tab}`}>
+            {tab === "clients" ? <ClientsPanel onChanged={loadClients} /> : (
+            <>
             <div className="panel">
                 <h2>{editingProject ? t('projects.editProject') : t('projects.addNew')}</h2>
                 <form className="form" onSubmit={handleSubmit}>
@@ -154,15 +212,16 @@ export function ProjectsPage() {
                                 required
                             />
                         </label>
-                        <label className="form__field">
-                            <span>{t('projects.clientName')}</span>
-                            <input
+                        <div className="form__field">
+                            <label htmlFor="project-client">{t('projects.client')}</label>
+                            <ClientCombobox
+                                id="project-client"
                                 value={form.clientName}
-                                onChange={(e) => setForm({ ...form, clientName: e.target.value })}
+                                clients={clients}
+                                onChange={(clientName) => setForm((f) => ({ ...f, clientName }))}
                                 placeholder={t('projects.optional')}
-                                maxLength={100}
                             />
-                        </label>
+                        </div>
                         <label className="form__field form__field--narrow">
                             <span>{t('projects.budgetHours')}</span>
                             <input
@@ -329,6 +388,9 @@ export function ProjectsPage() {
                   </table>
                 </div>
             )}
+            </>
+            )}
+            </div>
         </div>
     );
 }

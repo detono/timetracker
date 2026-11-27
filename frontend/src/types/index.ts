@@ -79,9 +79,27 @@ export interface TimeEntry {
   longitude: number | null;
 }
 
+/** Who projects are done for. */
+export interface Client {
+  id: string;
+  name: string;
+  /** The client's code in another system, like accounting. */
+  externalId: string | null;
+  isActive: boolean;
+  /** Projects done for this client, archived ones included. */
+  projectCount: number;
+  totalHoursThisMonth: number;
+}
+
+export interface ClientInput {
+  name: string;
+  externalId: string | null;
+}
+
 export interface Project {
   id: string;
   name: string;
+  clientId: string | null;
   clientName: string | null;
   isActive: boolean;
   totalHoursLifetime: number;
@@ -97,6 +115,9 @@ export interface Project {
 
 export interface ProjectInput {
   name: string;
+  /** An existing client. Wins over clientName. */
+  clientId: string | null;
+  /** A client that doesn't exist yet; the API adds it, or reuses one with this name. */
   clientName: string | null;
   budgetHours: number | null;
   isBillable: boolean;

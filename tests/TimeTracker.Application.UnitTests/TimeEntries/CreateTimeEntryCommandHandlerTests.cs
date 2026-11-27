@@ -158,7 +158,7 @@ public class CreateTimeEntryCommandHandlerTests {
         var user = User.Create("Jane", "Doe", "jane@doe.com", "hash", UserRole.Employee, Guid.NewGuid());
         _userRepository.Setup(r => r.GetByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
-        var project = Project.Create("Internal Migration", "Tradecom NV");
+        var project = Project.Create("Internal Migration", Guid.NewGuid());
         _projectRepository.Setup(r => r.GetByIdAsync(project.Id, It.IsAny<CancellationToken>())).ReturnsAsync(project);
 
         var handler = new CreateTimeEntryCommandHandler(_unitOfWork.Object, new MonthLocks(_unitOfWork.Object),

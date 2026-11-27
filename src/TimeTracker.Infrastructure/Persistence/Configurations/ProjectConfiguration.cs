@@ -9,6 +9,9 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project> {
         builder.Property(p => p.BudgetHours).HasPrecision(9, 2);
         builder.Property(p => p.IsBillable).HasDefaultValue(false);
 
+        // Clients are archived, never deleted, so a project can't lose its client.
+        builder.HasOne<Client>().WithMany().HasForeignKey(p => p.ClientId).OnDelete(DeleteBehavior.Restrict);
+
         builder.OwnsMany(p => p.Members, member => {
             member.ToTable("ProjectMembers");
             member.WithOwner().HasForeignKey("ProjectId");
