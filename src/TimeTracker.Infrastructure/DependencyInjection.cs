@@ -33,6 +33,7 @@ public static class DependencyInjection {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<ITenantMailSettingsRepository, TenantMailSettingsRepository>();
         services.AddScoped<IWorkScheduleRepository, WorkScheduleRepository>();

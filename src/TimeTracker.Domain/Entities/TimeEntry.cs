@@ -10,6 +10,9 @@ public class TimeEntry : TenantOwnedEntity {
     public Guid UserId { get; private set; }
     public Guid HourTypeId { get; private set; }
     public Guid? ProjectId { get; private set; }
+
+    /// <summary>What kind of work it was, if the company uses <see cref="Activity"/>s.</summary>
+    public Guid? ActivityId { get; private set; }
     public DateOnly WorkDate { get; private set; }
     public TimeOnly StartTime { get; private set; }
     public TimeOnly EndTime { get; private set; }
@@ -41,7 +44,8 @@ public class TimeEntry : TenantOwnedEntity {
         Guid? projectId,
         string? location,
         double? latitude,
-        double? longitude
+        double? longitude,
+        Guid? activityId
     ) {
         UserId = userId;
         SetHourType(hourTypeId);
@@ -50,6 +54,7 @@ public class TimeEntry : TenantOwnedEntity {
         Notes = notes;
         ProjectId = projectId;
         SetLocation(location, latitude, longitude);
+        SetActivity(activityId);
     }
 
     public static TimeEntry Create(
@@ -63,7 +68,8 @@ public class TimeEntry : TenantOwnedEntity {
         Guid? projectId = null,
         string? location = null,
         double? latitude = null,
-        double? longitude = null
+        double? longitude = null,
+        Guid? activityId = null
     ) {
         if (userId == Guid.Empty) {
             throw new DomainException("A time entry must belong to a user.");
@@ -80,7 +86,8 @@ public class TimeEntry : TenantOwnedEntity {
             projectId,
             location,
             latitude,
-            longitude
+            longitude,
+            activityId
         );
     }
 
@@ -93,6 +100,15 @@ public class TimeEntry : TenantOwnedEntity {
         MarkUpdated();
     }
     
+    public void SetActivity(Guid? activityId) {
+        if (activityId == Guid.Empty) {
+            throw new DomainException("A time entry's activity must be an activity.");
+        }
+
+        ActivityId = activityId;
+        MarkUpdated();
+    }
+
     public void SetProject(Guid? projectId) {
         ProjectId = projectId;
         MarkUpdated();

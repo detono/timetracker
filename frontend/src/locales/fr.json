@@ -59,7 +59,8 @@
     "createClient": "Ajouter le client « {{name}} »",
     "tabs": {
       "projects": "Projets",
-      "clients": "Clients"
+      "clients": "Clients",
+      "activities": "Activités"
     }
   },
   "timeEntryForm": {
@@ -85,7 +86,9 @@
       "denied": "L'accès à la position a été refusé. Vous pouvez l'autoriser dans les paramètres du site de votre navigateur.",
       "unavailable": "Impossible de déterminer votre position.",
       "timeout": "La localisation a pris trop de temps. Veuillez réessayer."
-    }
+    },
+    "activity": "Activité",
+    "noActivity": "Aucune activité"
   },
   "planBoard": {
     "emptyState": "Aucune heure enregistrée pour cette période pour le moment.",
@@ -740,5 +743,19 @@
       "actions": "Actions"
     },
     "none": "Pas encore de clients. Ils sont aussi ajoutés quand vous en saisissez un nouveau sur un projet."
+  },
+  "activities": {
+    "addNew": "Ajouter une activité",
+    "edit": "Modifier l’activité",
+    "name": "Nom de l’activité",
+    "namePlaceholder": "Vente, Support, Permis…",
+    "create": "Ajouter l’activité",
+    "explainer": "Le type de travail des heures, choisi en les enregistrant. À côté du type d’heures : celui-là dit travail ou congé, celle-ci dit quel travail. Sans activités, personne ne voit le champ.",
+    "table": {
+      "name": "Nom",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "none": "Pas encore d’activités."
   }
 }

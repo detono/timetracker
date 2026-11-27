@@ -45,6 +45,41 @@ describe("TimeEntryForm", () => {
     expect(submit()).toBeEnabled();
   });
 
+  describe("activities", () => {
+    const activities = [{ id: "a1", name: "Sales", isActive: true }, { id: "a2", name: "Support", isActive: true }];
+
+    it("has no activity field when the company has no activities", () => {
+      renderForm();
+      expect(screen.queryByLabelText("Activity")).not.toBeInTheDocument();
+    });
+
+    it("logs hours on the chosen activity, or none", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<TimeEntryForm hourTypes={[work]} projects={[]} activities={activities} onSubmit={onSubmit} />);
+
+      const field = screen.getByLabelText("Activity");
+      expect(field).toHaveValue("");
+      fireEvent.change(field, { target: { value: "a2" } });
+      fireEvent.click(submit());
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+      expect(onSubmit.mock.calls[0][0]).toMatchObject({ activityId: "a2" });
+    });
+
+    it("keeps an entry's activity that was archived since", () => {
+      const initial = {
+        id: "e1", userId: "u1", userFullName: "", hourTypeId: "h1", projectId: null, localizedHourTypeNames: {},
+        hourTypeColor: "", workDate: "2026-10-05", startTime: "09:00:00", endTime: "12:00:00", breakMinutes: 0,
+        durationHours: 3, notes: null, projectName: null, location: null, latitude: null, longitude: null,
+        activityId: "old", activityName: "Old work"
+      };
+      render(<TimeEntryForm initial={initial} hourTypes={[work]} projects={[]} activities={[]} onSubmit={vi.fn()} />);
+
+      expect(screen.getByLabelText("Activity")).toHaveValue("old");
+      expect(screen.getByRole("option", { name: "Old work" })).toBeInTheDocument();
+    });
+  });
+
   it("shows the server's message when saving fails", async () => {
     const onSubmit = vi.fn().mockRejectedValue(new Error("boom"));
     render(<TimeEntryForm hourTypes={[work]} projects={[]} onSubmit={onSubmit} />);

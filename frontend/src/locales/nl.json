@@ -59,7 +59,8 @@
     "createClient": "Klant “{{name}}” toevoegen",
     "tabs": {
       "projects": "Projecten",
-      "clients": "Klanten"
+      "clients": "Klanten",
+      "activities": "Activiteiten"
     }
   },
   "timeEntryForm": {
@@ -85,7 +86,9 @@
       "denied": "Toegang tot je locatie werd geweigerd. Je kunt dit toestaan in de site-instellingen van je browser.",
       "unavailable": "Kon je locatie niet bepalen.",
       "timeout": "Het bepalen van je locatie duurde te lang. Probeer opnieuw."
-    }
+    },
+    "activity": "Activiteit",
+    "noActivity": "Geen activiteit"
   },
   "planBoard": {
     "emptyState": "Nog geen uren geregistreerd voor deze periode.",
@@ -740,5 +743,19 @@
       "actions": "Acties"
     },
     "none": "Nog geen klanten. Ze worden ook toegevoegd als je bij een project een nieuwe intypt."
+  },
+  "activities": {
+    "addNew": "Activiteit toevoegen",
+    "edit": "Activiteit bewerken",
+    "name": "Naam van de activiteit",
+    "namePlaceholder": "Verkoop, Support, Vergunning…",
+    "create": "Activiteit toevoegen",
+    "explainer": "Wat voor werk de uren waren, gekozen bij het registreren. Naast het uurtype: dat zegt werk of verlof, dit zegt wat het werk was. Zonder activiteiten ziet niemand het veld.",
+    "table": {
+      "name": "Naam",
+      "status": "Status",
+      "actions": "Acties"
+    },
+    "none": "Nog geen activiteiten."
   }
 }

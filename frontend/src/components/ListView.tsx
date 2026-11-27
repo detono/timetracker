@@ -56,6 +56,7 @@ export function ListView({ entries, showEmployeeColumn, onEdit, onDelete, isLock
               `${entry.startTime.slice(0, 5)}–${entry.endTime.slice(0, 5)}`,
               entry.breakMinutes > 0 ? `${entry.breakMinutes} ${t('listView.minutes')} ${t('listView.break').toLowerCase()}` : null,
               entry.projectName,
+              entry.activityName,
               entry.location
             ]
               .filter(Boolean)
@@ -99,11 +100,15 @@ export function ListView({ entries, showEmployeeColumn, onEdit, onDelete, isLock
               <td className="list-view__duration">{hoursToHm(entry.durationHours)}</td>
               <td className="list-view__notes">{entry.notes ?? "—"}</td>
               <td>
-                {entry.projectName ? (
-                  <span className="badge badge--neutral">{entry.projectName}</span>
-                ) : (
-                  <span className="list-view__notes">—</span>
-                )}
+                {/* The activity goes under the project, so the column doesn't get any wider. */}
+                <div className="project-cell">
+                  {entry.projectName ? (
+                    <span className="badge badge--neutral">{entry.projectName}</span>
+                  ) : (
+                    !entry.activityName && <span className="list-view__notes">—</span>
+                  )}
+                  {entry.activityName && <span className="list-view__notes">{entry.activityName}</span>}
+                </div>
               </td>
               <td className="list-view__notes">
                 {entry.latitude != null && entry.longitude != null ? (

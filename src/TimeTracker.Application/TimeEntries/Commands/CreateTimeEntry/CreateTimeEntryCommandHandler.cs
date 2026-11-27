@@ -60,6 +60,11 @@ public class CreateTimeEntryCommandHandler(
             projectName = project.Name;
         }
 
+        var activity = await EntryActivities.ResolveAsync(unitOfWork, request.ActivityId, null, cancellationToken);
+        if (!activity.Succeeded) {
+            return Result<TimeEntryDto>.Failure(activity.Error!, activity.ErrorType);
+        }
+
 
         var entry = TimeEntry.Create(
             userId: targetUserId,
@@ -72,7 +77,8 @@ public class CreateTimeEntryCommandHandler(
             projectId: request.ProjectId,
             location: request.Location,
             latitude: request.Latitude,
-            longitude: request.Longitude
+            longitude: request.Longitude,
+            activityId: activity.Value?.Id
         );
 
         await unitOfWork.TimeEntries.AddAsync(entry, cancellationToken);
@@ -100,7 +106,9 @@ public class CreateTimeEntryCommandHandler(
             projectName,
             entry.Location,
             entry.Latitude,
-            entry.Longitude
+            entry.Longitude,
+            entry.ActivityId,
+            activity.Value?.Name
         );
 
         return Result<TimeEntryDto>.Success(dto);

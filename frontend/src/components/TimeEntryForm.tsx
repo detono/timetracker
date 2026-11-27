@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { HourType, TimeEntry, Project, WorkSchedule } from "../types";
+import type { Activity, HourType, TimeEntry, Project, WorkSchedule } from "../types";
 import { localToday } from "../utils/hoursOverview";
 import { scheduledTimes } from "../utils/workSchedule";
 import { extractErrorMessage } from "../api/client";
@@ -10,6 +10,8 @@ import { formatCoordinates, GeolocationError, getCurrentPosition, reverseGeocode
 export interface TimeEntryFormValues {
   hourTypeId: string;
   projectId: string; // Added this
+  /** "" for no activity. */
+  activityId: string;
   workDate: string;
   startTime: string;
   endTime: string;
@@ -24,6 +26,8 @@ interface Props {
   initial?: TimeEntry;
   hourTypes: HourType[];
   projects: Project[]; // Added this
+  /** The company's active activities. Without any, the form has no activity field. */
+  activities?: Activity[];
   onSubmit: (values: TimeEntryFormValues) => Promise<void>;
   onCancel?: () => void;
   /** Month keys ("2026-09") that are locked: hours can't be logged there. */
@@ -34,7 +38,7 @@ interface Props {
 
 const FALLBACK_TIMES = { startTime: "09:00", endTime: "17:00", breakMinutes: 30 };
 
-export function TimeEntryForm({ initial, hourTypes, projects, onSubmit, onCancel, lockedMonths, schedule }: Props) {
+export function TimeEntryForm({ initial, hourTypes, projects, activities = [], onSubmit, onCancel, lockedMonths, schedule }: Props) {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language.split('-')[0];
 
@@ -46,6 +50,7 @@ export function TimeEntryForm({ initial, hourTypes, projects, onSubmit, onCancel
   const [values, setValues] = useState<TimeEntryFormValues>({
     hourTypeId: initial?.hourTypeId ?? defaultHourType?.id ?? "",
     projectId: initial?.projectId ?? "", // Added this
+    activityId: initial?.activityId ?? "",
     workDate: initial?.workDate ?? today,
     startTime: initial?.startTime.slice(0, 5) ?? proposed.startTime,
     endTime: initial?.endTime.slice(0, 5) ?? proposed.endTime,
@@ -147,6 +152,27 @@ export function TimeEntryForm({ initial, hourTypes, projects, onSubmit, onCancel
             ))}
           </select>
         </label>
+
+        {(activities.length > 0 || initial?.activityId) && (
+          <label className="form__field">
+            <span>{t('timeEntryForm.activity')}</span>
+            <select
+              value={values.activityId}
+              onChange={(e) => setValues({ ...values, activityId: e.target.value })}
+            >
+              <option value="">{t('timeEntryForm.noActivity')}</option>
+              {/* Keep an entry's activity when it's been archived since. */}
+              {initial?.activityId && !activities.some((a) => a.id === initial.activityId) && (
+                <option value={initial.activityId}>{initial.activityName ?? "—"}</option>
+              )}
+              {activities.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="form__field">
           <span>{t('timeEntryForm.date')}</span>

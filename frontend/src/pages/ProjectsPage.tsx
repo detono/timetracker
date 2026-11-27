@@ -10,6 +10,7 @@ import { RowMenu } from "../components/RowMenu";
 import { ClientCombobox } from "../components/ClientCombobox";
 import { findClient } from "../utils/clients";
 import { ClientsPanel } from "../components/ClientsPanel";
+import { ActivitiesPanel } from "../components/ActivitiesPanel";
 import { hoursToHm } from "../utils/dateRange";
 
 const emptyForm = {
@@ -26,7 +27,7 @@ type ProjectForm = typeof emptyForm;
 
 const fullName = (u: UserAccount) => `${u.firstName} ${u.lastName}`;
 
-const TABS = ["projects", "clients"] as const;
+const TABS = ["projects", "clients", "activities"] as const;
 type ProjectsTab = (typeof TABS)[number];
 
 export function ProjectsPage() {
@@ -197,7 +198,7 @@ export function ProjectsPage() {
             </div>
 
             <div id="projects-tabpanel" role="tabpanel" aria-labelledby={`projects-tab-${tab}`}>
-            {tab === "clients" ? <ClientsPanel onChanged={loadClients} /> : (
+            {tab === "clients" ? <ClientsPanel onChanged={loadClients} /> : tab === "activities" ? <ActivitiesPanel /> : (
             <>
             <div className="panel">
                 <h2>{editingProject ? t('projects.editProject') : t('projects.addNew')}</h2>

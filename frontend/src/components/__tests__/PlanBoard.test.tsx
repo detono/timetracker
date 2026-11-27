@@ -35,7 +35,9 @@ const entry: TimeEntry = {
   projectName: null,
   location: null,
   latitude: null,
-  longitude: null
+  longitude: null,
+  activityId: null,
+  activityName: null
 };
 
 describe("PlanBoard holidays", () => {

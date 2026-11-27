@@ -128,7 +128,7 @@ public class ReportsController : ApiControllerBase
         }
 
         var csv = new StringBuilder();
-        csv.AppendLine("Employee,Date,Start,End,BreakMinutes,Hours,HourType,Project,Location,Notes,RecordedAtUtc,LastChangedAtUtc");
+        csv.AppendLine("Employee,Date,Start,End,BreakMinutes,Hours,HourType,Project,Location,Notes,RecordedAtUtc,LastChangedAtUtc,Activity");
         foreach (var line in result.Value)
         {
             csv.AppendLine(string.Join(',',
@@ -143,7 +143,9 @@ public class ReportsController : ApiControllerBase
                 Escape(line.Location ?? ""),
                 Escape(line.Notes ?? ""),
                 UtcStamp(line.RecordedAtUtc),
-                line.LastChangedAtUtc is { } changed ? UtcStamp(changed) : ""));
+                line.LastChangedAtUtc is { } changed ? UtcStamp(changed) : "",
+                // Last, so scripts that read the columns by position keep working.
+                Escape(line.ActivityName ?? "")));
         }
 
         var bytes = Encoding.UTF8.GetBytes(csv.ToString());

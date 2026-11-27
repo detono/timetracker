@@ -25,6 +25,12 @@ public class TimeEntryConfiguration : IEntityTypeConfiguration<TimeEntry>
             .HasForeignKey(t => t.HourTypeId)
             .OnDelete(DeleteBehavior.Restrict); // hour types are deactivated, never deleted, once in use
 
+        builder.HasOne<Activity>()
+            .WithMany()
+            .HasForeignKey(t => t.ActivityId)
+            .OnDelete(DeleteBehavior.Restrict); // activities are archived, never deleted
+        builder.HasIndex(t => t.ActivityId);
+
         // Removing a leave request never deletes its entries implicitly; the handler does that explicitly.
         builder.HasOne<LeaveRequest>()
             .WithMany()

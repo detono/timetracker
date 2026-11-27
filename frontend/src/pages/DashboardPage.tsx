@@ -16,6 +16,7 @@ import { localToday } from "../utils/hoursOverview";
 import { isInLockedMonth, lockedMonthKeys } from "../utils/lockedMonths";
 import { usePublicHolidays } from "../utils/publicHolidays";
 import { projectsApi } from "../api/projectsApi"; // <-- 1. Added this import
+import { activitiesApi } from "../api/activitiesApi";
 import { extractErrorMessage } from "../api/client";
 import { ViewToggle, type ViewMode } from "../components/ViewToggle";
 import { ListView } from "../components/ListView";
@@ -25,7 +26,7 @@ import { TimeEntryForm, type TimeEntryFormValues } from "../components/TimeEntry
 import { WeekNavigator } from "../components/WeekNavigator";
 import { useConfirm } from "../components/ConfirmDialog";
 import { getWeekRange, hoursToHm } from "../utils/dateRange";
-import type { HourType, Project, TimeEntry, WorkSchedule } from "../types";
+import type { Activity, HourType, Project, TimeEntry, WorkSchedule } from "../types";
 import type { ShellContext } from "../utils/leave";
 
 export function DashboardPage() {
@@ -41,6 +42,7 @@ export function DashboardPage() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<TimeEntry | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
   const [lockedMonths, setLockedMonths] = useState<Set<string>>(new Set());
   const { pendingLeaveCount } = useOutletContext<ShellContext>();
   // Your work schedule, so new hours start with your usual times.
@@ -68,12 +70,14 @@ export function DashboardPage() {
     setError(null);
     try {
       // 2. Added projectsApi.getAll(false) to fetch active projects alongside the other data
-      const [entriesData, hourTypesData, projectsData, lockedData] = await Promise.all([
+      const [entriesData, hourTypesData, projectsData, lockedData, activitiesData] = await Promise.all([
         getMyTimeEntries(user?.userId, from, to),
         getHourTypes(),
         projectsApi.getAll(false),
-        getLockedMonths()
+        getLockedMonths(),
+        activitiesApi.getAll()
       ]);
+      setActivities(activitiesData);
       setLockedMonths(lockedMonthKeys(lockedData));
       setEntries(entriesData);
       setHourTypes(hourTypesData);
@@ -103,7 +107,8 @@ export function DashboardPage() {
       notes: values.notes || null,
       location: values.location.trim() || null,
       latitude: values.latitude,
-      longitude: values.longitude
+      longitude: values.longitude,
+      activityId: values.activityId || null
     });
     setShowForm(false);
     await loadEntries();
@@ -122,7 +127,8 @@ export function DashboardPage() {
       notes: values.notes || null,
       location: values.location.trim() || null,
       latitude: values.latitude,
-      longitude: values.longitude
+      longitude: values.longitude,
+      activityId: values.activityId || null
     });
     setEditing(null);
     await loadEntries();
@@ -180,6 +186,7 @@ export function DashboardPage() {
           <h2>{editing ? t('dashboard.editEntry') : t('dashboard.logNewHours')}</h2>
           <TimeEntryForm
             projects={projects}
+            activities={activities}
             initial={editing ?? undefined}
             hourTypes={hourTypes}
             lockedMonths={lockedMonths}

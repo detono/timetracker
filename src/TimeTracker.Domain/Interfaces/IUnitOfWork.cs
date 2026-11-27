@@ -10,6 +10,7 @@ public interface IUnitOfWork
     IHourTypeRepository HourTypes { get; }
     IProjectRepository Projects { get; }
     IClientRepository Clients { get; }
+    IActivityRepository Activities { get; }
     ITenantRepository Tenants { get; }
     ITenantMailSettingsRepository MailSettings { get; }
     IWorkScheduleRepository WorkSchedules { get; }

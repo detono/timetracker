@@ -13,6 +13,8 @@ export interface CreateTimeEntryPayload {
   location?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** What kind of work it was; leaving it out on an update removes it. */
+  activityId?: string | null;
 }
 
 export async function getMyTimeEntries(userId?: string, from?: string, to?: string): Promise<TimeEntry[]> {

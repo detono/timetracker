@@ -5,6 +5,7 @@ import "../../i18n";
 import { ProjectsPage } from "../ProjectsPage";
 import { projectsApi } from "../../api/projectsApi";
 import { clientsApi } from "../../api/clientsApi";
+import { activitiesApi } from "../../api/activitiesApi";
 
 const project = {
   id: "p1", name: "Website", clientId: "c1", clientName: "Acme", isActive: true, totalHoursLifetime: 132, totalHoursThisMonth: 12,
@@ -28,6 +29,15 @@ vi.mock("../../api/clientsApi", () => ({
     getAll: vi.fn(),
     create: vi.fn().mockResolvedValue("c2"),
     update: vi.fn().mockResolvedValue(undefined),
+    toggleStatus: vi.fn().mockResolvedValue(undefined)
+  }
+}));
+
+vi.mock("../../api/activitiesApi", () => ({
+  activitiesApi: {
+    getAll: vi.fn().mockResolvedValue([{ id: "a1", name: "Sales", isActive: true }, { id: "a2", name: "Old", isActive: false }]),
+    create: vi.fn().mockResolvedValue("a3"),
+    rename: vi.fn().mockResolvedValue(undefined),
     toggleStatus: vi.fn().mockResolvedValue(undefined)
   }
 }));
@@ -123,5 +133,21 @@ describe("ProjectsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "All time" }));
     expect(projectsApi.getBreakdown).toHaveBeenLastCalledWith("p1", "", "");
     await screen.findByText("Mia Member");
+  });
+
+  it("lists, adds and archives activities on the Activities tab", async () => {
+    renderPage("/projects?tab=activities");
+
+    const sales = (await screen.findByText("Sales")).closest("tr")!;
+    expect(within(sales).getByText("Active")).toBeInTheDocument();
+    expect(within(screen.getByText("Old").closest("tr")!).getByText("Archived")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Activity name"), { target: { value: " Permit " } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add activity" })));
+    expect(activitiesApi.create).toHaveBeenCalledWith("Permit");
+
+    fireEvent.click(within(sales).getByRole("button", { name: "Actions" }));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Archive" })));
+    expect(activitiesApi.toggleStatus).toHaveBeenCalledWith("a1", false);
   });
 });

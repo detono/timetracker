@@ -23,6 +23,8 @@ function entry(overrides: Partial<TimeEntry>): TimeEntry {
     location: null,
     latitude: null,
     longitude: null,
+    activityId: null,
+    activityName: null,
     ...overrides
   };
 }

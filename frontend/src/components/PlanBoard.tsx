@@ -413,6 +413,7 @@ function EntryList({
               <span className="planboard__entry-type">
                 {typeName(e)}
                 {e.projectName && <span className="planboard__entry-meta"> · {e.projectName}</span>}
+                {e.activityName && <span className="planboard__entry-meta"> · {e.activityName}</span>}
               </span>
               <span className="planboard__entry-meta">
                 {showDates && `${formatDayLabel(e.workDate)} `}

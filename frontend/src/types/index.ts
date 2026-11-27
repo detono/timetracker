@@ -77,6 +77,16 @@ export interface TimeEntry {
   location: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** What kind of work it was, if the company uses activities. */
+  activityId: string | null;
+  activityName: string | null;
+}
+
+/** What kind of work an entry was, such as "Sales" or "Permit". */
+export interface Activity {
+  id: string;
+  name: string;
+  isActive: boolean;
 }
 
 /** Who projects are done for. */

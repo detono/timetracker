@@ -41,6 +41,36 @@ namespace TimeTracker.Infrastructure.Migrations
                     b.ToTable("DataProtectionKeys");
                 });
 
+            modelBuilder.Entity("TimeTracker.Domain.Entities.Activity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("Activities");
+                });
+
             modelBuilder.Entity("TimeTracker.Domain.Entities.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -625,6 +655,9 @@ namespace TimeTracker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("BreakMinutes")
                         .HasColumnType("integer");
 
@@ -673,6 +706,8 @@ namespace TimeTracker.Infrastructure.Migrations
                         .HasColumnType("date");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
 
                     b.HasIndex("HourTypeId");
 
@@ -921,6 +956,15 @@ namespace TimeTracker.Infrastructure.Migrations
                     b.ToTable("WorkSchedules", (string)null);
                 });
 
+            modelBuilder.Entity("TimeTracker.Domain.Entities.Activity", b =>
+                {
+                    b.HasOne("TimeTracker.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TimeTracker.Domain.Entities.AuditEntry", b =>
                 {
                     b.HasOne("TimeTracker.Domain.Entities.Tenant", null)
@@ -1082,6 +1126,11 @@ namespace TimeTracker.Infrastructure.Migrations
 
             modelBuilder.Entity("TimeTracker.Domain.Entities.TimeEntry", b =>
                 {
+                    b.HasOne("TimeTracker.Domain.Entities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("TimeTracker.Domain.Entities.HourType", null)
                         .WithMany()
                         .HasForeignKey("HourTypeId")

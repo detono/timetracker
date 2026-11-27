@@ -9,6 +9,7 @@ public class UnitOfWork(
     IHourTypeRepository hourTypes,
     IProjectRepository projects,
     IClientRepository clients,
+    IActivityRepository activities,
     ITenantRepository tenants,
     ITenantMailSettingsRepository mailSettings,
     IWorkScheduleRepository workSchedules,
@@ -26,6 +27,7 @@ public class UnitOfWork(
     public IHourTypeRepository HourTypes { get; } = hourTypes;
     public IProjectRepository Projects { get; } = projects;
     public IClientRepository Clients { get; } = clients;
+    public IActivityRepository Activities { get; } = activities;
     public ITenantRepository Tenants { get; } = tenants;
     public ITenantMailSettingsRepository MailSettings { get; } = mailSettings;
     public IWorkScheduleRepository WorkSchedules { get; } = workSchedules;

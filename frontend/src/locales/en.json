@@ -58,7 +58,9 @@
       "denied": "Location permission was denied. You can allow it in your browser's site settings.",
       "unavailable": "Could not determine your location.",
       "timeout": "Getting your location took too long. Please try again."
-    }
+    },
+    "activity": "Activity",
+    "noActivity": "No activity"
   },
   "employees": {
     "title": "Manage employees",
@@ -305,7 +307,8 @@
     "createClient": "Create client “{{name}}”",
     "tabs": {
       "projects": "Projects",
-      "clients": "Clients"
+      "clients": "Clients",
+      "activities": "Activities"
     }
   },
   "nav": {
@@ -740,5 +743,19 @@
       "actions": "Actions"
     },
     "none": "No clients yet. They’re also added when you type a new one on a project."
+  },
+  "activities": {
+    "addNew": "Add an activity",
+    "edit": "Edit activity",
+    "name": "Activity name",
+    "namePlaceholder": "Sales, Support, Permit…",
+    "create": "Add activity",
+    "explainer": "What kind of work hours were, picked when logging them. Next to the hour type: that one says work or leave, this one says what the work was. Without any activities, nobody sees the field.",
+    "table": {
+      "name": "Name",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "none": "No activities yet."
   }
 }
