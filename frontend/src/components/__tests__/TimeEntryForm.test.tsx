@@ -126,6 +126,30 @@ describe("TimeEntryForm", () => {
       expect(field("time", 1).value).toBe("19:00");
     });
 
+    it("starts a new entry where that day's hours end, and follows the date", () => {
+      // 08:30-09:30 on Thursday the 29th; nothing on Friday.
+      const logged = [{ workDate: "2026-10-29", startTime: "08:30:00", endTime: "09:30:00", breakMinutes: 0 }];
+      render(<TimeEntryForm hourTypes={[work]} projects={[]} onSubmit={vi.fn()} schedule={schedule} loggedEntries={logged} />);
+
+      fireEvent.change(dateField(), { target: { value: "2026-10-29" } });
+      expect(field("time", 0).value).toBe("09:30");
+      expect(field("time", 1).value).toBe("17:30");
+      expect(field("number").value).toBe("45");
+
+      fireEvent.change(dateField(), { target: { value: "2026-10-30" } });
+      expect(field("time", 0).value).toBe("08:30");
+      expect(field("time", 1).value).toBe("15:30");
+    });
+
+    it("also on a day off, after what's logged that day", () => {
+      const logged = [{ workDate: "2026-10-31", startTime: "09:00:00", endTime: "11:00:00", breakMinutes: 0 }];
+      render(<TimeEntryForm hourTypes={[work]} projects={[]} onSubmit={vi.fn()} schedule={schedule} loggedEntries={logged} />);
+
+      fireEvent.change(dateField(), { target: { value: "2026-10-31" } });
+      expect(field("time", 0).value).toBe("11:00");
+      expect(field("time", 1).value).toBe("17:00");
+    });
+
     it("keeps an existing entry's own times", () => {
       const entry = {
         id: "e1", hourTypeId: "h1", projectId: null, workDate: "2026-10-29", startTime: "10:00:00",

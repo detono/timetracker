@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Activity, HourType, TimeEntry, Project, WorkSchedule } from "../types";
 import { localToday } from "../utils/hoursOverview";
 import { scheduledTimes } from "../utils/workSchedule";
+import { proposeTimes, type LoggedTimes } from "../utils/proposeTimes";
 import { extractErrorMessage } from "../api/client";
 import { isInLockedMonth } from "../utils/lockedMonths";
 import { formatCoordinates, GeolocationError, getCurrentPosition, reverseGeocode } from "../utils/geolocation";
@@ -34,11 +35,17 @@ interface Props {
   lockedMonths?: Set<string>;
   /** Your work schedule: new entries start with that day's hours instead of 9 to 5. */
   schedule?: WorkSchedule | null;
+  /** Your hours already logged, so a new entry starts in the first free gap of its day. */
+  loggedEntries?: (LoggedTimes & { workDate: string })[];
 }
 
 const FALLBACK_TIMES = { startTime: "09:00", endTime: "17:00", breakMinutes: 30 };
+// One shared empty list: a new [] on every render would re-run the effect below forever.
+const NOTHING_LOGGED: (LoggedTimes & { workDate: string })[] = [];
 
-export function TimeEntryForm({ initial, hourTypes, projects, activities = [], onSubmit, onCancel, lockedMonths, schedule }: Props) {
+export function TimeEntryForm({
+  initial, hourTypes, projects, activities = [], onSubmit, onCancel, lockedMonths, schedule, loggedEntries = NOTHING_LOGGED
+}: Props) {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language.split('-')[0];
 
@@ -46,7 +53,15 @@ export function TimeEntryForm({ initial, hourTypes, projects, activities = [], o
 
   // Today in your own time zone (not UTC, which is still "yesterday" just after midnight).
   const today = localToday();
-  const proposed = scheduledTimes(schedule, today) ?? FALLBACK_TIMES;
+  // The first free gap of the day: the workday from the schedule (9 to 5 without one), after what's logged.
+  const propose = (workDate: string) => {
+    const logged = loggedEntries.filter((e) => e.workDate === workDate);
+    const workday = scheduledTimes(schedule, workDate);
+    // On a day off with nothing logged, there's nothing to go by: keep what the form has.
+    if (!workday && logged.length === 0) return null;
+    return proposeTimes(workday ?? FALLBACK_TIMES, logged);
+  };
+  const proposed = propose(today) ?? FALLBACK_TIMES;
   const [values, setValues] = useState<TimeEntryFormValues>({
     hourTypeId: initial?.hourTypeId ?? defaultHourType?.id ?? "",
     projectId: initial?.projectId ?? "", // Added this
@@ -60,21 +75,21 @@ export function TimeEntryForm({ initial, hourTypes, projects, activities = [], o
     latitude: initial?.latitude ?? null,
     longitude: initial?.longitude ?? null
   });
-  // A new entry follows the schedule for its date until you change the times yourself;
+  // A new entry follows the free time of its date until you change the times yourself;
   // an existing entry keeps its own times.
   const timesEdited = useRef(!!initial);
   const followSchedule = (workDate: string) => {
     if (timesEdited.current) return;
-    const times = scheduledTimes(schedule, workDate);
+    const times = propose(workDate);
     if (times) setValues((v) => ({ ...v, ...times }));
   };
 
-  // The schedule may arrive after the form opened.
+  // The schedule and the logged hours may arrive after the form opened.
   useEffect(() => {
     followSchedule(values.workDate);
-    // Only when the schedule itself changes; date changes are handled where they happen.
+    // Only when those change; date changes are handled where they happen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schedule]);
+  }, [schedule, loggedEntries]);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);

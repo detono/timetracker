@@ -191,6 +191,7 @@ export function DashboardPage() {
             hourTypes={hourTypes}
             lockedMonths={lockedMonths}
             schedule={schedule}
+            loggedEntries={entries}
             onSubmit={editing ? handleUpdate : handleCreate}
             onCancel={() => {
               setShowForm(false);
