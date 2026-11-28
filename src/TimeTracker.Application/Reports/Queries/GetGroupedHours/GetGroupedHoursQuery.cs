@@ -10,8 +10,8 @@ public enum HoursGrouping {
 }
 
 /// <summary>
-/// Hours per client or per activity in the date range, for the people the caller may see.
-/// Hours without one (no project, an internal project, or no activity) get their own last line,
+/// Hours worked per client or per activity in the date range, for the people the caller may
+/// see; leave isn't counted (see <see cref="WorkedHours"/>). Hours without one (no project, an internal project, or no activity) get their own last line,
 /// so every grouping adds up to the same total.
 /// </summary>
 public record GetGroupedHoursQuery(DateOnly From, DateOnly To, HoursGrouping By, Guid? UserId = null)

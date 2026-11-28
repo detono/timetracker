@@ -158,6 +158,32 @@ export interface GroupedHoursLine {
   entryCount: number;
 }
 
+/**
+ * The hours of one client or activity in one period or for one person (the reports'
+ * breakdown); id and name are null for the hours without one.
+ */
+export interface HoursBreakdownCell {
+  id: string | null;
+  name: string | null;
+  /** The period's first day (yyyy-MM-dd), or the person's id. */
+  columnKey: string;
+  /** The period's label (2026-W45), or the person's name. */
+  columnLabel: string;
+  totalHours: number;
+}
+
+/** Everything the charts split the hours worked by (leave isn't counted in any of it). */
+export interface ReportSplits {
+  projectLines: ProjectHoursLine[];
+  clientLines: GroupedHoursLine[];
+  activityLines: GroupedHoursLine[];
+  /** Per period, in the report's grouping. */
+  activityPeriods: HoursBreakdownCell[];
+  clientPeriods: HoursBreakdownCell[];
+  /** Per person: who works on what. */
+  activityPeople: HoursBreakdownCell[];
+}
+
 /** How the hours per project, client or activity show: what they're split by and how to change that. */
 export interface HoursPerView {
   by: HoursPer;

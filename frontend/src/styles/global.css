@@ -2117,6 +2117,82 @@ button.planboard__entry:hover {
   border-top: 2px solid var(--ink);
 }
 
+/* Hours per activity or client per period: one stacked bar per period, with a thin gap between the parts. */
+.report-charts__stacked {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  width: 70%;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+}
+
+.report-charts__stacked > span { min-height: 1px; }
+
+/* Clients and projects: a block per client, side by side, split top to bottom into its projects. */
+.report-charts__treemap {
+  position: relative;
+  height: 15rem;
+  margin-top: 1rem;
+}
+
+.report-charts__treemap-client {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.report-charts__treemap-project {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  overflow: hidden;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--paper-raised);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.report-charts__treemap-project strong { font-size: 0.8rem; }
+.report-charts__treemap-project > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Who works on what: people down, activities across, darker for more hours. */
+.report-charts__matrix {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 0.82rem;
+}
+
+.report-charts__matrix th {
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 0 0.4rem 0.3rem;
+}
+
+.report-charts__matrix th[scope="row"] {
+  text-align: left;
+  white-space: nowrap;
+  color: var(--ink);
+  padding-right: 0.75rem;
+}
+
+.report-charts__matrix td {
+  min-width: 4rem;
+  padding: 0.5rem 0.4rem;
+  text-align: center;
+  border-radius: 4px;
+  color: var(--ink);
+}
+
+.report-charts__matrix-total { font-weight: 600; }
+
 /* Horizontal bars (projects) */
 .report-charts__bars {
   display: flex;

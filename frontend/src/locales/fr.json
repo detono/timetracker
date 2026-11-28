@@ -109,7 +109,8 @@
     "notes": "Remarques",
     "actions": "Actions",
     "minutes": "min",
-    "location": "Lieu"
+    "location": "Lieu",
+    "copy": "Copier"
   },
   "login": {
     "tagline": "Enregistrez les heures. Voyez toute l'équipe. Plus de devinettes à la paie.",
@@ -171,7 +172,8 @@
     "editEntry": "Modifier l'entrée",
     "logNewHours": "Enregistrer de nouvelles heures",
     "confirmDeleteTitle": "Supprimer cette entrée de temps ?",
-    "confirmDelete": "Cette action est irréversible."
+    "confirmDelete": "Cette action est irréversible.",
+    "copyEntry": "Enregistrer à nouveau ces heures"
   },
   "account": {
     "title": "Mon compte",
@@ -282,7 +284,7 @@
       "even": "dans l’horaire",
       "billable": "Facturable",
       "billableHours": "{{hours}} sur des projets facturables",
-      "billableRing": "Part facturable de toutes les heures",
+      "billableRing": "Part facturable des heures travaillées",
       "leaveLeft": "Congé restant en {{year}}",
       "leaveTaken": "Congé pris en {{year}}",
       "leaveUsedPending": "{{used}} pris, {{pending}} en attente d’approbation",
@@ -309,7 +311,20 @@
       "leftHours": "{{hours}} restantes",
       "over": "en trop",
       "overAllowance": "{{hours}} au-delà du quota",
-      "groupedHint": "Heures sur des projets facturables en couleur, le reste en gris."
+      "groupedHint": "Heures sur des projets facturables en couleur, le reste en gris.",
+      "workedShort": "travaillées",
+      "workedShareHint": "Part des heures travaillées ; les congés ne comptent pas.",
+      "otherProjects": "Autres projets ({{count}})",
+      "trendTitle": {
+        "activity": "Heures par activité au fil du temps",
+        "client": "Heures par client au fil du temps"
+      },
+      "trendHint": "Les heures travaillées par période, sans les congés.",
+      "treemapTitle": "Clients et projets",
+      "treemapHint": "Chaque bloc est un client, divisé en ses projets, à la taille des heures travaillées.",
+      "matrixTitle": "Qui travaille sur quoi",
+      "matrixHint": "Heures travaillées par personne et par activité.",
+      "total": "Total"
     },
     "hoursPer": "Heures par",
     "per": {

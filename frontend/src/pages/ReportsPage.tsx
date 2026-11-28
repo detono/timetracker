@@ -10,6 +10,7 @@ import {
   downloadTimeEntriesCsv,
   getGroupedHours,
   getHoursBalance,
+  getHoursBreakdown,
   getHoursReport,
   getProjectHours
 } from "../api/reportsApi";
@@ -26,8 +27,8 @@ import { formatDayLabel } from "../utils/dateRange";
 import { HourTypeBadge } from "../components/HourTypeBadge";
 import { useConfirm } from "../components/ConfirmDialog";
 import type {
-  GroupedHoursLine, HoursBalanceLine, HoursPer, HoursPerView, HoursReport, LeaveBalance, LockedMonth, Project, ProjectHoursLine,
-  ReportGrouping
+  GroupedHoursLine, HoursBalanceLine, HoursBreakdownCell, HoursPer, HoursPerView, HoursReport, LeaveBalance, LockedMonth, Project,
+  ProjectHoursLine, ReportGrouping, ReportSplits
 } from "../types";
 import { hoursToHm } from "../utils/dateRange";
 import { signedHm } from "../utils/hoursOverview";
@@ -101,6 +102,10 @@ export function ReportsPage() {
   const [clientHours, setClientHours] = useState<GroupedHoursLine[]>([]);
   const [activityHours, setActivityHours] = useState<GroupedHoursLine[]>([]);
   const [hasActivities, setHasActivities] = useState(false);
+  /** Only for the charts: per period and per person. */
+  const [breakdowns, setBreakdowns] = useState<Pick<ReportSplits, "activityPeriods" | "clientPeriods" | "activityPeople">>({
+    activityPeriods: [], clientPeriods: [], activityPeople: []
+  });
   /** Leave of the year the dates end in; null when it couldn't be loaded (the charts then leave it out). */
   const [leave, setLeave] = useState<LeaveBalance[] | null>(null);
   const [leaveYear, setLeaveYear] = useState(new Date().getFullYear());
@@ -139,7 +144,10 @@ export function ReportsPage() {
     setError(null);
     const year = Number(to.slice(0, 4)) || new Date().getFullYear();
     try {
-      const [data, balanceData, projectData, leaveData, clientData, activityData] = await Promise.all([
+      // Only for the charts: without them the report still works.
+      const breakdown = (by: "client" | "activity", across: "period" | "person") =>
+        getHoursBreakdown(by, across, from, to, grouping).catch((): HoursBreakdownCell[] => []);
+      const [data, balanceData, projectData, leaveData, clientData, activityData, activityPeriods, clientPeriods, activityPeople] = await Promise.all([
         getHoursReport(from, to, grouping, undefined, project),
         // Worked vs. expected is about all of someone's hours, so not per project.
         project ? Promise.resolve([]) : getHoursBalance(from, to, grouping),
@@ -148,8 +156,12 @@ export function ReportsPage() {
         getLeaveBalances(year).catch(() => null),
         // All three splits at once, so switching between them is instant and matches the dates that ran.
         getGroupedHours("client", from, to),
-        getGroupedHours("activity", from, to)
+        getGroupedHours("activity", from, to),
+        breakdown("activity", "period"),
+        breakdown("client", "period"),
+        breakdown("activity", "person")
       ]);
+      setBreakdowns({ activityPeriods, clientPeriods, activityPeople });
       setClientHours(clientData);
       setActivityHours(activityData);
       setReport(data);
@@ -264,8 +276,8 @@ export function ReportsPage() {
 
       <div id="reports-tabpanel" role="tabpanel" aria-labelledby={`reports-tab-${tab}`}>
         {tab === "charts" && report && (
-          <ReportCharts report={report} balance={balance} projectHours={projectHours} hoursPer={hoursPerView}
-            leave={leave} leaveYear={leaveYear} />
+          <ReportCharts report={report} balance={balance} leave={leave} leaveYear={leaveYear}
+            splits={{ projectLines: projectHours, clientLines: clientHours, activityLines: activityHours, ...breakdowns }} />
         )}
 
         {tab === "tables" && report && (

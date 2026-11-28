@@ -7,6 +7,7 @@ using TimeTracker.Application.Reports.Dtos;
 using TimeTracker.Application.Reports.Queries.GetHoursBalance;
 using TimeTracker.Application.Reports.Queries.GetHoursReport;
 using TimeTracker.Application.Reports.Queries.GetGroupedHours;
+using TimeTracker.Application.Reports.Queries.GetHoursBreakdown;
 using TimeTracker.Application.Reports.Queries.GetProjectHours;
 using TimeTracker.Application.Reports.Queries.GetTimeEntriesExport;
 
@@ -234,6 +235,23 @@ public class ReportsController : ApiControllerBase
         [FromQuery] Guid? userId = null,
         CancellationToken cancellationToken = default) =>
         GroupedHoursCsvAsync(HoursGrouping.Activity, "Activity", "hours-per-activity", from, to, userId, cancellationToken);
+
+    /// <summary>
+    /// The hours worked per client or activity, split per period (across=Period, by the
+    /// grouping) or per person (across=Person). Leave isn't counted.
+    /// </summary>
+    [HttpGet("breakdown")]
+    public async Task<ActionResult<IReadOnlyList<HoursBreakdownCellDto>>> GetHoursBreakdown(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        [FromQuery] HoursGrouping by,
+        [FromQuery] HoursAcross across,
+        [FromQuery] ReportGrouping grouping = ReportGrouping.Week,
+        [FromQuery] Guid? userId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return HandleResult(await Mediator.Send(new GetHoursBreakdownQuery(from, to, by, across, grouping, userId), cancellationToken));
+    }
 
     private async Task<IActionResult> GroupedHoursCsvAsync(
         HoursGrouping by, string column, string fileName, DateOnly from, DateOnly to, Guid? userId,

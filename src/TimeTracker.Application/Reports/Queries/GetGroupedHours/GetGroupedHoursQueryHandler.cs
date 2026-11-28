@@ -1,7 +1,6 @@
 using MediatR;
 using TimeTracker.Application.Common.Interfaces;
 using TimeTracker.Application.Common.Models;
-using TimeTracker.Domain.Entities;
 using TimeTracker.Domain.Interfaces;
 
 namespace TimeTracker.Application.Reports.Queries.GetGroupedHours;
@@ -23,27 +22,16 @@ public class GetGroupedHoursQueryHandler(
         }
 
         var userIds = scope.Value!.Select(u => u.Id).ToList();
-        if (userIds.Count == 0) {
-            return Result<IReadOnlyList<GroupedHoursLineDto>>.Success(Array.Empty<GroupedHoursLineDto>());
-        }
+        var worked = await WorkedHours.LoadAsync(unitOfWork, userIds, request.From, request.To, cancellationToken);
+        var names = await WorkedHours.NamesAsync(unitOfWork, request.By, cancellationToken);
 
-        var entries = await unitOfWork.TimeEntries.GetForUsersAsync(userIds, request.From, request.To, cancellationToken);
-        var projects = (await unitOfWork.Projects.GetAllAsync(includeInactive: true, cancellationToken))
-            .ToDictionary(p => p.Id);
-        var names = request.By == HoursGrouping.Client
-            ? (await unitOfWork.Clients.GetAllAsync(includeInactive: true, cancellationToken)).ToDictionary(c => c.Id, c => c.Name)
-            : (await unitOfWork.Activities.GetAllAsync(includeInactive: true, cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
-
-        Project? ProjectOf(TimeEntry e) => e.ProjectId is { } id ? projects.GetValueOrDefault(id) : null;
-        Guid? KeyOf(TimeEntry e) => request.By == HoursGrouping.Client ? ProjectOf(e)?.ClientId : e.ActivityId;
-
-        IReadOnlyList<GroupedHoursLineDto> lines = entries
-            .GroupBy(KeyOf)
+        IReadOnlyList<GroupedHoursLineDto> lines = worked.Entries
+            .GroupBy(e => worked.KeyOf(e, request.By))
             .Select(g => new GroupedHoursLineDto(
                 g.Key,
                 g.Key is { } id ? names.GetValueOrDefault(id) : null,
                 g.Where(e => e.ProjectId.HasValue).Select(e => e.ProjectId).Distinct().Count(),
-                Math.Round(g.Where(e => ProjectOf(e)?.IsBillable == true).Sum(e => e.Duration.TotalHours), 2),
+                Math.Round(g.Where(e => worked.ProjectOf(e)?.IsBillable == true).Sum(e => e.Duration.TotalHours), 2),
                 Math.Round(g.Sum(e => e.Duration.TotalHours), 2),
                 g.Count()))
             // By name; the hours without a client or activity last.

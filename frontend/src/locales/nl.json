@@ -109,7 +109,8 @@
     "notes": "Opmerkingen",
     "actions": "Acties",
     "minutes": "min",
-    "location": "Locatie"
+    "location": "Locatie",
+    "copy": "Kopiëren"
   },
   "employees": {
     "title": "Medewerkers beheren",
@@ -162,7 +163,8 @@
     "editEntry": "Registratie bewerken",
     "logNewHours": "Nieuwe uren registreren",
     "confirmDeleteTitle": "Deze urenregistratie verwijderen?",
-    "confirmDelete": "Dit kan niet ongedaan worden gemaakt."
+    "confirmDelete": "Dit kan niet ongedaan worden gemaakt.",
+    "copyEntry": "Deze uren opnieuw registreren"
   },
   "account": {
     "title": "Mijn account",
@@ -282,7 +284,7 @@
       "even": "op schema",
       "billable": "Factureerbaar",
       "billableHours": "{{hours}} op factureerbare projecten",
-      "billableRing": "Factureerbaar deel van alle uren",
+      "billableRing": "Factureerbaar deel van de gewerkte uren",
       "leaveLeft": "Verlof over in {{year}}",
       "leaveTaken": "Verlof opgenomen in {{year}}",
       "leaveUsedPending": "{{used}} opgenomen, {{pending}} wacht op goedkeuring",
@@ -309,7 +311,20 @@
       "leftHours": "{{hours}} over",
       "over": "te veel",
       "overAllowance": "{{hours}} boven het saldo",
-      "groupedHint": "Uren op factureerbare projecten in kleur, de rest in grijs."
+      "groupedHint": "Uren op factureerbare projecten in kleur, de rest in grijs.",
+      "workedShort": "gewerkt",
+      "workedShareHint": "Aandeel in de gewerkte uren; verlof telt niet mee.",
+      "otherProjects": "Andere projecten ({{count}})",
+      "trendTitle": {
+        "activity": "Uren per activiteit door de tijd",
+        "client": "Uren per klant door de tijd"
+      },
+      "trendHint": "De gewerkte uren per periode, zonder verlof.",
+      "treemapTitle": "Klanten en projecten",
+      "treemapHint": "Elk blok is een klant, opgedeeld in zijn projecten, zo groot als de gewerkte uren.",
+      "matrixTitle": "Wie werkt aan wat",
+      "matrixHint": "Gewerkte uren per persoon en activiteit.",
+      "total": "Totaal"
     },
     "hoursPer": "Uren per",
     "per": {

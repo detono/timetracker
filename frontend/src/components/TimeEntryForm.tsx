@@ -25,6 +25,8 @@ export interface TimeEntryFormValues {
 
 interface Props {
   initial?: TimeEntry;
+  /** An entry to log again: a new entry with its details and times, today unless you pick a date. */
+  copyOf?: TimeEntry;
   hourTypes: HourType[];
   projects: Project[]; // Added this
   /** The company's active activities. Without any, the form has no activity field. */
@@ -44,7 +46,7 @@ const FALLBACK_TIMES = { startTime: "09:00", endTime: "17:00", breakMinutes: 30 
 const NOTHING_LOGGED: (LoggedTimes & { workDate: string })[] = [];
 
 export function TimeEntryForm({
-  initial, hourTypes, projects, activities = [], onSubmit, onCancel, lockedMonths, schedule, loggedEntries = NOTHING_LOGGED
+  initial, copyOf, hourTypes, projects, activities = [], onSubmit, onCancel, lockedMonths, schedule, loggedEntries = NOTHING_LOGGED
 }: Props) {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language.split('-')[0];
@@ -62,22 +64,30 @@ export function TimeEntryForm({
     return proposeTimes(workday ?? FALLBACK_TIMES, logged);
   };
   const proposed = propose(today) ?? FALLBACK_TIMES;
+  // A copy only keeps what can still be picked: a project you were taken off, or an archived
+  // activity or hour type, is left for you to choose again.
+  const copied = copyOf && {
+    hourTypeId: hourTypes.some((h) => h.id === copyOf.hourTypeId) ? copyOf.hourTypeId : undefined,
+    projectId: copyOf.projectId && projects.some((p) => p.id === copyOf.projectId) ? copyOf.projectId : "",
+    activityId: copyOf.activityId && activities.some((a) => a.id === copyOf.activityId) ? copyOf.activityId : ""
+  };
+  const source = initial ?? copyOf;
   const [values, setValues] = useState<TimeEntryFormValues>({
-    hourTypeId: initial?.hourTypeId ?? defaultHourType?.id ?? "",
-    projectId: initial?.projectId ?? "", // Added this
-    activityId: initial?.activityId ?? "",
+    hourTypeId: initial?.hourTypeId ?? copied?.hourTypeId ?? defaultHourType?.id ?? "",
+    projectId: initial?.projectId ?? copied?.projectId ?? "", // Added this
+    activityId: initial?.activityId ?? copied?.activityId ?? "",
     workDate: initial?.workDate ?? today,
-    startTime: initial?.startTime.slice(0, 5) ?? proposed.startTime,
-    endTime: initial?.endTime.slice(0, 5) ?? proposed.endTime,
-    breakMinutes: initial?.breakMinutes ?? proposed.breakMinutes,
-    notes: initial?.notes ?? "",
-    location: initial?.location ?? "",
-    latitude: initial?.latitude ?? null,
-    longitude: initial?.longitude ?? null
+    startTime: source?.startTime.slice(0, 5) ?? proposed.startTime,
+    endTime: source?.endTime.slice(0, 5) ?? proposed.endTime,
+    breakMinutes: source?.breakMinutes ?? proposed.breakMinutes,
+    notes: source?.notes ?? "",
+    location: source?.location ?? "",
+    latitude: source?.latitude ?? null,
+    longitude: source?.longitude ?? null
   });
   // A new entry follows the free time of its date until you change the times yourself;
-  // an existing entry keeps its own times.
-  const timesEdited = useRef(!!initial);
+  // an existing or copied entry keeps its own times.
+  const timesEdited = useRef(!!initial || !!copyOf);
   const followSchedule = (workDate: string) => {
     if (timesEdited.current) return;
     const times = propose(workDate);

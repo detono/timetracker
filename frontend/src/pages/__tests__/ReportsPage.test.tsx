@@ -63,7 +63,8 @@ vi.mock("../../api/reportsApi", () => ({
         { id: "a1", name: "Sales", projectCount: 2, billableHours: 4, totalHours: 5, entryCount: 2 },
         { id: null, name: null, projectCount: 1, billableHours: 2, totalHours: 4.5, entryCount: 2 }
       ])),
-  downloadGroupedHoursCsv: vi.fn()
+  downloadGroupedHoursCsv: vi.fn(),
+  getHoursBreakdown: vi.fn().mockResolvedValue([])
 }));
 
 vi.mock("../../api/activitiesApi", () => ({
@@ -104,8 +105,8 @@ describe("ReportsPage", () => {
     expect(await screen.findByText("Hours by hour type")).toBeInTheDocument();
     expect(screen.getByText("of 37h 30m scheduled")).toBeInTheDocument();
     expect(screen.getByText("−30h")).toBeInTheDocument();
-    // 6h of 9h 30m on billable projects
-    expect(screen.getByText("63%")).toBeInTheDocument();
+    // 6h of 9h 30m worked on billable projects
+    expect(screen.getByText("Billable").closest(".report-charts__kpi")).toHaveTextContent("63%");
     expect(screen.getByRole("img", { name: "Hours by hour type" })).toBeInTheDocument();
   });
 
@@ -204,12 +205,13 @@ describe("ReportsPage", () => {
     await waitFor(() => expect(downloadGroupedHoursCsv).toHaveBeenCalledWith("client", expect.any(String), expect.any(String)));
   });
 
-  it("opens on the split in the address, also on the charts", async () => {
-    renderPage(undefined, "by=activity");
+  it("shows the hours per activity and per client on the charts, without a switch", async () => {
+    renderPage();
 
     expect(await screen.findByRole("heading", { name: "Hours per activity" })).toBeInTheDocument();
     expect(screen.getByText("Sales")).toBeInTheDocument();
     expect(screen.getByText("No activity")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Hours per client" })).toBeInTheDocument();
   });
 
   it("only offers activities when the company has any", async () => {

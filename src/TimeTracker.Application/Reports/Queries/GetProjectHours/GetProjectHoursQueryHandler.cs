@@ -22,20 +22,14 @@ public class GetProjectHoursQueryHandler(
         }
 
         var userIds = scope.Value!.Select(u => u.Id).ToList();
-        if (userIds.Count == 0) {
-            return Result<IReadOnlyList<ProjectHoursLineDto>>.Success(Array.Empty<ProjectHoursLineDto>());
-        }
-
-        var entries = await unitOfWork.TimeEntries.GetForUsersAsync(userIds, request.From, request.To, cancellationToken);
-        var projects = (await unitOfWork.Projects.GetAllAsync(includeInactive: true, cancellationToken))
-            .ToDictionary(p => p.Id);
+        var worked = await WorkedHours.LoadAsync(unitOfWork, userIds, request.From, request.To, cancellationToken);
         var clientNames = (await unitOfWork.Clients.GetAllAsync(includeInactive: true, cancellationToken))
             .ToDictionary(c => c.Id, c => c.Name);
 
-        IReadOnlyList<ProjectHoursLineDto> lines = entries
+        IReadOnlyList<ProjectHoursLineDto> lines = worked.Entries
             .GroupBy(e => e.ProjectId)
             .Select(g => {
-                var project = g.Key is { } id ? projects.GetValueOrDefault(id) : null;
+                var project = worked.ProjectOf(g.First());
                 return new ProjectHoursLineDto(
                     project?.Id,
                     project?.Name,

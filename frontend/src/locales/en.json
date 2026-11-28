@@ -33,7 +33,8 @@
     "notes": "Notes",
     "actions": "Actions",
     "minutes": "min",
-    "location": "Location"
+    "location": "Location",
+    "copy": "Copy"
   },
   "timeEntryForm": {
     "errorSave": "Could not save this entry.",
@@ -113,7 +114,8 @@
     "editEntry": "Edit entry",
     "logNewHours": "Log new hours",
     "confirmDeleteTitle": "Delete this time entry?",
-    "confirmDelete": "This can't be undone."
+    "confirmDelete": "This can't be undone.",
+    "copyEntry": "Log these hours again"
   },
   "account": {
     "title": "My account",
@@ -233,7 +235,7 @@
       "even": "on schedule",
       "billable": "Billable",
       "billableHours": "{{hours}} on billable projects",
-      "billableRing": "Billable share of all hours",
+      "billableRing": "Billable share of the hours worked",
       "leaveLeft": "Leave left in {{year}}",
       "leaveTaken": "Leave taken in {{year}}",
       "leaveUsedPending": "{{used}} used, {{pending}} waiting for approval",
@@ -260,7 +262,20 @@
       "leftHours": "{{hours}} left",
       "over": "over",
       "overAllowance": "{{hours}} over the allowance",
-      "groupedHint": "Hours on billable projects in color, the rest in grey."
+      "groupedHint": "Hours on billable projects in color, the rest in grey.",
+      "workedShort": "worked",
+      "workedShareHint": "Share of the hours worked; leave isn't counted.",
+      "otherProjects": "Other projects ({{count}})",
+      "trendTitle": {
+        "activity": "Hours per activity over time",
+        "client": "Hours per client over time"
+      },
+      "trendHint": "The hours worked in each period, without leave.",
+      "treemapTitle": "Clients and projects",
+      "treemapHint": "Each block is a client, split into its projects, sized by the hours worked.",
+      "matrixTitle": "Who works on what",
+      "matrixHint": "Hours worked per person and activity.",
+      "total": "Total"
     },
     "hoursPer": "Hours per",
     "per": {

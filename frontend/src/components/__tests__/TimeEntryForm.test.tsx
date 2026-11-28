@@ -4,6 +4,7 @@ import "../../i18n";
 import { TimeEntryForm } from "../TimeEntryForm";
 import type { HourType, WorkSchedule } from "../../types";
 import { scheduledTimes } from "../../utils/workSchedule";
+import { localToday } from "../../utils/hoursOverview";
 
 const work = {
   id: "h1", localizedNames: { en: "Work" }, colorHex: "#932e4a", isActive: true, isDefault: true,
@@ -77,6 +78,50 @@ describe("TimeEntryForm", () => {
 
       expect(screen.getByLabelText("Activity")).toHaveValue("old");
       expect(screen.getByRole("option", { name: "Old work" })).toBeInTheDocument();
+    });
+  });
+
+  describe("copying an entry", () => {
+    const source = {
+      id: "e1", userId: "u1", userFullName: "", hourTypeId: "h1", projectId: "p1", projectName: "Website",
+      localizedHourTypeNames: {}, hourTypeColor: "", workDate: "2026-10-05", startTime: "13:00:00", endTime: "16:30:00",
+      breakMinutes: 15, durationHours: 3.25, notes: "Client call", location: "Gent", latitude: 51.05, longitude: 3.72,
+      activityId: "a1", activityName: "Sales"
+    };
+    const project = { id: "p1", name: "Website" } as Parameters<typeof TimeEntryForm>[0]["projects"][number];
+    const sales = { id: "a1", name: "Sales", isActive: true };
+
+    it("logs a new entry like it, today, with the same times", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<TimeEntryForm copyOf={source} hourTypes={[work]} projects={[project]} activities={[sales]} onSubmit={onSubmit} />);
+
+      expect(dateField().value).toBe(localToday());
+      expect(screen.getByRole("button", { name: "Log hours" })).toBeInTheDocument();
+      fireEvent.click(submit());
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+      expect(onSubmit.mock.calls[0][0]).toEqual({
+        hourTypeId: "h1", projectId: "p1", activityId: "a1", workDate: localToday(), startTime: "13:00", endTime: "16:30",
+        breakMinutes: 15, notes: "Client call", location: "Gent", latitude: 51.05, longitude: 3.72
+      });
+    });
+
+    it("keeps the copied times when you pick another date", () => {
+      const schedule: WorkSchedule = { userId: "u1", source: "Company", weeklyHours: 8,
+        days: [{ dayOfWeek: "Thursday", startTime: "08:30:00", endTime: "16:30:00", breakMinutes: 30 }] };
+      render(<TimeEntryForm copyOf={source} hourTypes={[work]} projects={[project]} activities={[sales]} onSubmit={vi.fn()} schedule={schedule} />);
+
+      fireEvent.change(dateField(), { target: { value: "2026-10-29" } });
+      expect(document.querySelectorAll<HTMLInputElement>('input[type="time"]')[0].value).toBe("13:00");
+    });
+
+    it("leaves out a project or activity you can't log on anymore", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<TimeEntryForm copyOf={source} hourTypes={[work]} projects={[]} activities={[{ id: "a2", name: "Support", isActive: true }]} onSubmit={onSubmit} />);
+
+      expect(screen.getByLabelText("Project")).toHaveValue("");
+      expect(screen.getByLabelText("Activity")).toHaveValue("");
+      expect(screen.queryByRole("option", { name: "Website" })).not.toBeInTheDocument();
     });
   });
 

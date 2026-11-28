@@ -2,6 +2,7 @@ using System.Net;
 using FluentAssertions;
 using TimeTracker.Application.HourTypes.Dtos;
 using TimeTracker.Application.Reports.Queries.GetGroupedHours;
+using TimeTracker.Application.Reports.Queries.GetHoursBreakdown;
 using TimeTracker.Application.Reports.Queries.GetProjectHours;
 using Xunit;
 using static TimeTracker.API.IntegrationTests.TestApi;
@@ -31,7 +32,9 @@ public class ReportGroupingTests : IClassFixture<CustomWebApplicationFactory> {
         var tenant = await CreateTenantAsync(_client);
         var token = await LoginAsync(_client, tenant.EmployerEmail, Password);
         var employee = await CreateEmployeeAsync(_client, token);
-        var work = (await SendOkAsync<List<HourTypeDto>>(_client, HttpMethod.Get, "/api/hourtypes", token)).First(t => !t.IsLeave).Id;
+        var hourTypes = await SendOkAsync<List<HourTypeDto>>(_client, HttpMethod.Get, "/api/hourtypes", token);
+        var work = hourTypes.First(t => !t.IsLeave).Id;
+        var leave = hourTypes.First(t => t.IsLeave).Id;
 
         var erp = await SendOkAsync<Guid>(_client, HttpMethod.Post, "/api/projects", token, new { Name = "ERP", ClientName = "Thovelko", IsBillable = true });
         var shop = await SendOkAsync<Guid>(_client, HttpMethod.Post, "/api/projects", token, new { Name = "Shop", ClientName = "Viallant", IsBillable = true });
@@ -43,6 +46,10 @@ public class ReportGroupingTests : IClassFixture<CustomWebApplicationFactory> {
         await LogAsync(token, work, internalWork, support, "10:00");
         await LogAsync(employee.Token, work, shop, null, "11:00");
         await LogAsync(employee.Token, work, null, null, "10:00");
+        // A day off on the same day: in the hours report, but in none of the splits.
+        (await SendAsync(_client, HttpMethod.Post, "/api/timeentries", employee.Token, new {
+            HourTypeId = leave, WorkDate = "2026-03-10", StartTime = "13:00", EndTime = "17:00", BreakMinutes = 0
+        })).StatusCode.Should().Be(HttpStatusCode.OK);
         return (token, employee);
     }
 
@@ -65,6 +72,24 @@ public class ReportGroupingTests : IClassFixture<CustomWebApplicationFactory> {
         var perProject = await SendOkAsync<List<ProjectHoursLineDto>>(_client, HttpMethod.Get, $"/api/reports/projects?{Range}", token);
         perClient.Sum(l => l.TotalHours).Should().Be(perProject.Sum(l => l.TotalHours)).And.Be(8);
         perActivity.Sum(l => l.TotalHours).Should().Be(8);
+    }
+
+    [Fact]
+    public async Task Breakdown_SplitsActivitiesPerPersonAndClientsPerWeek() {
+        var (token, employee) = await SeedAsync();
+
+        var perPerson = await SendOkAsync<List<HoursBreakdownCellDto>>(_client, HttpMethod.Get,
+            $"/api/reports/breakdown?{Range}&by=activity&across=person", token);
+        perPerson.Where(c => c.ColumnKey == employee.Id.ToString()).Select(c => (c.Name, c.TotalHours))
+            .Should().Equal(((string?)null, 3d));
+        perPerson.Sum(c => c.TotalHours).Should().Be(8);
+
+        var perWeek = await SendOkAsync<List<HoursBreakdownCellDto>>(_client, HttpMethod.Get,
+            $"/api/reports/breakdown?{Range}&by=client&across=period&grouping=week", token);
+        perWeek.Select(c => (c.Name, c.ColumnKey, c.ColumnLabel, c.TotalHours)).Should().Equal(
+            ("Thovelko", "2026-03-09", "2026-W11", 4d),
+            ("Viallant", "2026-03-09", "2026-W11", 2d),
+            ((string?)null, "2026-03-09", "2026-W11", 2d));
     }
 
     [Fact]
