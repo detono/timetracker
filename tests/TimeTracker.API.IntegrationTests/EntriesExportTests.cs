@@ -47,15 +47,15 @@ public class EntriesExportTests : IClassFixture<CustomWebApplicationFactory> {
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/csv");
 
         var rows = (await response.Content.ReadAsStringAsync()).TrimEnd().Split('\n').Select(r => r.TrimEnd('\r')).ToList();
-        rows[0].Should().Be("Employee,Date,Start,End,BreakMinutes,Hours,HourType,Project,Location,Notes,RecordedAtUtc,LastChangedAtUtc,Activity");
+        rows[0].Should().Be("Employee,Date,Start,End,BreakMinutes,Hours,HourType,Project,Location,Notes,RecordedAtUtc,LastChangedAtUtc,Activity,Client");
         rows.Should().HaveCount(3);
 
         // Sorted by start time; names can't turn into formulas; text with commas and quotes stays in one cell.
         rows[1].Should().StartWith($"\"'=Eva Smith, Jr\",{day:yyyy-MM-dd},08:00,12:30,30,4,");
         rows[2].Should().StartWith($"\"'=Eva Smith, Jr\",{day:yyyy-MM-dd},13:00,17:00,0,4,");
         rows[1].Should().Contain(",Website,Gent,\"Client visit, then \"\"office\"\"\",");
-        // No activity: the last column stays empty.
-        rows[1].Should().MatchRegex(@",\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z,(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)?,$");
+        // No activity, and the project's client last.
+        rows[1].Should().MatchRegex(@",\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z,(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)?,,Acme$");
 
         // An employee may export their own entries, but not someone else's.
         (await SendAsync(_client, HttpMethod.Get, $"/api/reports/entries/csv?{query}&userId={employee.Id}", employeeToken))

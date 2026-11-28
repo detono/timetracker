@@ -2149,6 +2149,16 @@ button.planboard__entry:hover {
   border-radius: 999px;
 }
 
+/* Billable and the rest side by side in one bar. */
+.report-charts__track--split {
+  display: flex;
+}
+
+.report-charts__track--split > span {
+  flex: none;
+  border-radius: 0;
+}
+
 /* Donuts: a conic gradient with a disc on top for the hole. */
 .report-charts__donut-row {
   display: flex;

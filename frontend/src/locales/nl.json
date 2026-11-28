@@ -254,7 +254,9 @@
       "difference": "Verschil",
       "project": "Project",
       "client": "Klant",
-      "billable": "Factureerbaar"
+      "billable": "Factureerbaar",
+      "projects": "Projecten",
+      "billableHours": "Factureerbare uren"
     },
     "downloadBalanceCsv": "Gewerkt vs. verwacht downloaden (CSV)",
     "downloadEntriesCsv": "Alle registraties downloaden (CSV)",
@@ -262,8 +264,6 @@
     "balanceHint": "Geregistreerde uren tegenover ieders werkrooster, met dezelfde regels als bij Mijn uren: tot gisteren (vandaag zodra het geregistreerd is), zonder feestdagen. Wie geen uren bijhoudt, staat er niet bij.",
     "project": "Project",
     "allProjects": "Alle projecten",
-    "projectsTitle": "Uren per project",
-    "downloadProjectsCsv": "Uren per project downloaden (CSV)",
     "billableSummary": "{{billable}} factureerbaar van {{total}} in totaal.",
     "noProject": "Geen project",
     "yes": "Ja",
@@ -308,7 +308,29 @@
       "left": "Over",
       "leftHours": "{{hours}} over",
       "over": "te veel",
-      "overAllowance": "{{hours}} boven het saldo"
+      "overAllowance": "{{hours}} boven het saldo",
+      "groupedHint": "Uren op factureerbare projecten in kleur, de rest in grijs."
+    },
+    "hoursPer": "Uren per",
+    "per": {
+      "project": "Project",
+      "client": "Klant",
+      "activity": "Activiteit"
+    },
+    "perTitle": {
+      "project": "Uren per project",
+      "client": "Uren per klant",
+      "activity": "Uren per activiteit"
+    },
+    "perDownload": {
+      "project": "Uren per project downloaden (CSV)",
+      "client": "Uren per klant downloaden (CSV)",
+      "activity": "Uren per activiteit downloaden (CSV)"
+    },
+    "perNone": {
+      "project": "Geen project",
+      "client": "Geen klant",
+      "activity": "Geen activiteit"
     }
   },
   "team": {

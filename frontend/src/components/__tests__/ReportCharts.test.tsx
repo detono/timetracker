@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import "../../i18n";
 import { ReportCharts } from "../ReportCharts";
-import type { HoursBalanceLine, HoursReport, LeaveBalance } from "../../types";
+import type { HoursBalanceLine, HoursPerView, HoursReport, LeaveBalance } from "../../types";
 
 const report: HoursReport = {
   grouping: "Week",
@@ -26,8 +26,13 @@ const leave = (over: Partial<LeaveBalance>): LeaveBalance => ({
   userId: "u1", userFullName: "Luz", year: 2026, allowanceHours: 40, usedHours: 23, pendingHours: 0, remainingHours: 17, ...over
 });
 
+/** Nothing logged on projects or activities: no hours-per card. */
+const noHoursPer: HoursPerView = {
+  by: "project", options: ["project"], onChange: () => {}, projectLines: [], groupedLines: [], available: false
+};
+
 function renderCharts(balanceLines: HoursBalanceLine[], leaveLines: LeaveBalance[]) {
-  render(<ReportCharts report={report} balance={balanceLines} projectHours={[]} leave={leaveLines} leaveYear={2026} />);
+  render(<ReportCharts report={report} balance={balanceLines} projectHours={[]} hoursPer={noHoursPer} leave={leaveLines} leaveYear={2026} />);
 }
 
 describe("ReportCharts", () => {
@@ -46,7 +51,7 @@ describe("ReportCharts", () => {
 
   it("draws no schedule line for a period with nothing scheduled", () => {
     const { container } = render(
-      <ReportCharts report={report} leave={null} leaveYear={2026} projectHours={[]}
+      <ReportCharts report={report} leave={null} leaveYear={2026} projectHours={[]} hoursPer={noHoursPer}
         balance={[balance({}), balance({ periodLabel: "2026-W46", periodStart: "2026-11-09", periodEnd: "2026-11-15", workedHours: 8, expectedHours: 40, differenceHours: -32 })]} />
     );
 

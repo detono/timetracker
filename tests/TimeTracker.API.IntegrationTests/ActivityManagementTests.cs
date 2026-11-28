@@ -107,7 +107,7 @@ public class ActivityManagementTests : IClassFixture<CustomWebApplicationFactory
 
         var csv = await (await SendAsync(_client, HttpMethod.Get, "/api/reports/entries/csv?from=2026-09-14&to=2026-09-14", token))
             .Content.ReadAsStringAsync();
-        csv.Split('\n')[1].TrimEnd('\r').Should().EndWith(",Support");
+        csv.Split('\n')[1].TrimEnd('\r').Should().EndWith(",Support,");
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { CSSProperties, ReactNode } from "react";
-import type { HoursBalanceLine, HoursReport, LeaveBalance, ProjectHoursLine } from "../types";
+import type { GroupedHoursLine, HoursBalanceLine, HoursPerView, HoursReport, LeaveBalance, ProjectHoursLine } from "../types";
+import { HoursPerToggle } from "./HoursPerToggle";
 import { hoursToHm } from "../utils/dateRange";
 import { localToday, signedHm } from "../utils/hoursOverview";
 import {
@@ -21,13 +22,15 @@ interface ReportChartsProps {
   /** Empty with a project filter: worked vs. expected is about all of someone's hours. */
   balance: HoursBalanceLine[];
   projectHours: ProjectHoursLine[];
+  /** The hours per project, client or activity, and what they're split by. */
+  hoursPer: HoursPerView;
   /** Null when leave couldn't be loaded; the leave parts are then left out. */
   leave: LeaveBalance[] | null;
   leaveYear: number;
 }
 
 /** The report's numbers as charts: the same data, filters and scope as the tables. */
-export function ReportCharts({ report, balance, projectHours, leave, leaveYear }: ReportChartsProps) {
+export function ReportCharts({ report, balance, projectHours, hoursPer, leave, leaveYear }: ReportChartsProps) {
   const { t } = useTranslation();
 
   if (report.lines.length === 0) {
@@ -75,7 +78,7 @@ export function ReportCharts({ report, balance, projectHours, leave, leaveYear }
       <PeriodChart report={report} balance={balance} />
 
       <div className="report-charts__grid">
-        {share && <ProjectBars lines={projectHours} />}
+        {hoursPer.available && <HoursPerBars view={hoursPer} />}
         <HourTypeDonut report={report} />
       </div>
 
@@ -169,14 +172,29 @@ function PeriodChart({ report, balance }: { report: HoursReport; balance: HoursB
   );
 }
 
+/** The hours per project, client or activity as bars, with a switch between them. */
+function HoursPerBars({ view }: { view: HoursPerView }) {
+  const { t } = useTranslation();
+  return (
+    <section className="report-charts__card" aria-labelledby="report-charts-projects">
+      <div className="report-charts__head">
+        <h2 id="report-charts-projects" className="report-charts__title">{t(`reports.perTitle.${view.by}`)}</h2>
+        <HoursPerToggle value={view.by} options={view.options} onChange={view.onChange} />
+      </div>
+      {view.by === "project"
+        ? <ProjectBars lines={view.projectLines} />
+        : <GroupedBars lines={view.groupedLines} noneLabel={t(`reports.perNone.${view.by}`)} />}
+    </section>
+  );
+}
+
 function ProjectBars({ lines }: { lines: ProjectHoursLine[] }) {
   const { t } = useTranslation();
   const total = sum(lines, (l) => l.totalHours);
   const max = Math.max(...lines.map((l) => l.totalHours), 1);
 
   return (
-    <section className="report-charts__card" aria-labelledby="report-charts-projects">
-      <h2 id="report-charts-projects" className="report-charts__title">{t('reports.projectsTitle')}</h2>
+    <>
       <p className="form__hint">{t('reports.charts.projectsHint')}</p>
       <ul className="report-charts__bars">
         {[...lines].sort((a, b) => b.totalHours - a.totalHours).map((line) => (
@@ -194,7 +212,34 @@ function ProjectBars({ lines }: { lines: ProjectHoursLine[] }) {
           </li>
         ))}
       </ul>
-    </section>
+    </>
+  );
+}
+
+/** A bar per client or activity: its billable part in color, the rest in grey. */
+function GroupedBars({ lines, noneLabel }: { lines: GroupedHoursLine[]; noneLabel: string }) {
+  const { t } = useTranslation();
+  const total = sum(lines, (l) => l.totalHours);
+  const max = Math.max(...lines.map((l) => l.totalHours), 1);
+
+  return (
+    <>
+      <p className="form__hint">{t('reports.charts.groupedHint')}</p>
+      <ul className="report-charts__bars">
+        {[...lines].sort((a, b) => b.totalHours - a.totalHours).map((line) => (
+          <li key={line.id ?? "none"}>
+            <div className="report-charts__bar-row">
+              <span>{line.name ? <strong>{line.name}</strong> : <span className="report-charts__muted">{noneLabel}</span>}</span>
+              <span className="report-charts__muted report-charts__num">{hoursToHm(line.totalHours)} · {percent(line.totalHours, total)}</span>
+            </div>
+            <span className="report-charts__track report-charts__track--split" aria-hidden="true">
+              <span style={{ width: `${(line.billableHours / max) * 100}%`, background: "var(--color-primary)" }} />
+              <span style={{ width: `${((line.totalHours - line.billableHours) / max) * 100}%`, background: NOT_BILLABLE }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

@@ -254,7 +254,9 @@
       "difference": "Différence",
       "project": "Projet",
       "client": "Client",
-      "billable": "Facturable"
+      "billable": "Facturable",
+      "projects": "Projets",
+      "billableHours": "Heures facturables"
     },
     "downloadBalanceCsv": "Télécharger prestées vs. prévues (CSV)",
     "downloadEntriesCsv": "Télécharger toutes les prestations (CSV)",
@@ -262,8 +264,6 @@
     "balanceHint": "Heures encodées face à l'horaire de chacun, avec les mêmes règles que Mes heures : jusqu'à hier (aujourd'hui dès qu'il est encodé), sans les jours fériés. Les personnes qui ne suivent pas leurs heures ne sont pas listées.",
     "project": "Projet",
     "allProjects": "Tous les projets",
-    "projectsTitle": "Heures par projet",
-    "downloadProjectsCsv": "Télécharger les heures par projet (CSV)",
     "billableSummary": "{{billable}} facturables sur {{total}} au total.",
     "noProject": "Sans projet",
     "yes": "Oui",
@@ -308,7 +308,29 @@
       "left": "Restant",
       "leftHours": "{{hours}} restantes",
       "over": "en trop",
-      "overAllowance": "{{hours}} au-delà du quota"
+      "overAllowance": "{{hours}} au-delà du quota",
+      "groupedHint": "Heures sur des projets facturables en couleur, le reste en gris."
+    },
+    "hoursPer": "Heures par",
+    "per": {
+      "project": "Projet",
+      "client": "Client",
+      "activity": "Activité"
+    },
+    "perTitle": {
+      "project": "Heures par projet",
+      "client": "Heures par client",
+      "activity": "Heures par activité"
+    },
+    "perDownload": {
+      "project": "Télécharger les heures par projet (CSV)",
+      "client": "Télécharger les heures par client (CSV)",
+      "activity": "Télécharger les heures par activité (CSV)"
+    },
+    "perNone": {
+      "project": "Sans projet",
+      "client": "Aucun client",
+      "activity": "Aucune activité"
     }
   },
   "team": {

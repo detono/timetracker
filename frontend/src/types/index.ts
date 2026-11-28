@@ -143,6 +143,34 @@ export interface ProjectHoursLine {
   totalHours: number;
   entryCount: number;
 }
+/** What the hours on the reports are split by. */
+export type HoursPer = "project" | "client" | "activity";
+
+/** Hours of one client or activity in a report; id and name are null for the hours without one. */
+export interface GroupedHoursLine {
+  id: string | null;
+  name: string | null;
+  /** How many projects these hours were logged on. */
+  projectCount: number;
+  /** The part of the hours logged on billable projects. */
+  billableHours: number;
+  totalHours: number;
+  entryCount: number;
+}
+
+/** How the hours per project, client or activity show: what they're split by and how to change that. */
+export interface HoursPerView {
+  by: HoursPer;
+  /** The splits that make sense for this company. */
+  options: HoursPer[];
+  onChange: (by: HoursPer) => void;
+  projectLines: ProjectHoursLine[];
+  /** The hours per client or activity; empty when split per project. */
+  groupedLines: GroupedHoursLine[];
+  /** Whether there's anything to split: hours on a project or on an activity. */
+  available: boolean;
+}
+
 export interface ProjectBreakdown {
   userId: string;
   employeeName: string;

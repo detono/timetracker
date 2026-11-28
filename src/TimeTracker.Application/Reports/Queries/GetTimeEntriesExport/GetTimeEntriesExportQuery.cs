@@ -29,4 +29,5 @@ public record TimeEntryExportLineDto(
     string? Notes,
     DateTime RecordedAtUtc,
     DateTime? LastChangedAtUtc,
-    string? ActivityName);
+    string? ActivityName,
+    string? ClientName);
