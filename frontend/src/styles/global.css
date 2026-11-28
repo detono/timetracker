@@ -2140,6 +2140,7 @@ button.planboard__entry:hover {
   position: absolute;
   top: 0;
   bottom: 0;
+  container-type: inline-size;
 }
 
 .report-charts__treemap-project {
@@ -2159,6 +2160,10 @@ button.planboard__entry:hover {
 
 .report-charts__treemap-project strong { font-size: 0.8rem; }
 .report-charts__treemap-project > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* On a phone a small client's block gets too narrow for even a letter; the tooltip has it. */
+@container (max-width: 2.5rem) {
+  .report-charts__treemap-project > * { display: none; }
+}
 
 /* Who works on what: people down, activities across, darker for more hours. */
 .report-charts__matrix {
