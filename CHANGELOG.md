@@ -13,6 +13,8 @@ leaves out.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-29
+
 ### Added
 
 - **Clients** (*Projects* → *Clients*): a project now picks its client from a list instead of a
@@ -32,10 +34,9 @@ leaves out.
   which activity. A chart only shows when there's something to split by.
 - *Reports* → *Tables* can show the hours per client or per activity instead of per project,
   with a CSV download for each.
-
 - **Lock day** (*Company* → *General*): until which day of the next month people can complete a
-  month. The mobile app reminds people who still miss days, two days before and on the day. It only reminds:
-  locking the month stays up to you.
+  month. The mobile app reminds people who still miss days, two days before and on the day. It
+  only reminds: locking the month stays up to you.
 
 ### Changed
 
@@ -67,8 +68,9 @@ leaves out.
 - `/api/reports/projects` and its CSV no longer count entries with a leave hour type.
 - *Download all entries (CSV)* gets two columns at the end: `Activity` and `Client`. The
   existing columns keep their position.
-- Migrations `AddClients` (moves the existing client names into the new table) and
-  `AddActivities`. `apiVersion` stays at 1: everything is added, nothing removed.
+- Migrations `AddClients` (moves the existing client names into the new table),
+  `AddActivities`, `AddUserNotifications` and `AddMonthLockDay`. `apiVersion` stays at 1:
+  everything is added, nothing removed.
 
 ## [1.4.2] - 2026-11-17
   
@@ -385,7 +387,8 @@ leaves out.
 - First release: logging hours, list and planboard views, reports per day, week and month,
   and the Employee, Supervisor and Employer roles.
 
-[Unreleased]: https://github.com/detono/timetracker/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/detono/timetracker/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/detono/timetracker/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/detono/timetracker/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/detono/timetracker/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/detono/timetracker/compare/v1.3.2...v1.4.0
