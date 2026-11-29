@@ -10,27 +10,35 @@ interface Props {
   entries: TimeEntry[];
   showEmployeeColumn?: boolean;
   onEdit?: (entry: TimeEntry) => void;
+  /** Log the same hours again as a new entry. */
+  onCopy?: (entry: TimeEntry) => void;
   onDelete?: (entry: TimeEntry) => void;
-  /** Entries in a locked month get no edit or delete buttons. */
+  /** Entries in a locked month get no edit or delete buttons; copying them still works. */
   isLocked?: (entry: TimeEntry) => boolean;
 }
 
-export function ListView({ entries, showEmployeeColumn, onEdit, onDelete, isLocked }: Props) {
+export function ListView({ entries, showEmployeeColumn, onEdit, onCopy, onDelete, isLocked }: Props) {
   const { t } = useTranslation();
 
   if (entries.length === 0) {
     return <p className="empty-state">{t('listView.emptyState')}</p>;
   }
 
+  const copyItem = (entry: TimeEntry) => (onCopy ? [{ label: t('listView.copy'), onSelect: () => onCopy(entry) }] : []);
   const actionsFor = (entry: TimeEntry) =>
     isLocked?.(entry) ? (
-      <span className="locked-label" title={t('lockedMonths.lockedHint')}>
-        <Icon name="lock" size={14} /> {t('lockedMonths.locked')}
-      </span>
+      <>
+        <span className="locked-label" title={t('lockedMonths.lockedHint')}>
+          <Icon name="lock" size={14} /> {t('lockedMonths.locked')}
+        </span>
+        {/* A copy is a new entry on another date, so a locked month doesn't stop it. */}
+        {onCopy && <RowMenu items={copyItem(entry)} />}
+      </>
     ) : (
       <RowMenu
         items={[
           ...(onEdit ? [{ label: t('common.edit'), onSelect: () => onEdit(entry) }] : []),
+          ...copyItem(entry),
           ...(onDelete ? [{ label: t('common.delete'), onSelect: () => onDelete(entry), danger: true }] : [])
         ]}
       />
@@ -56,6 +64,7 @@ export function ListView({ entries, showEmployeeColumn, onEdit, onDelete, isLock
               `${entry.startTime.slice(0, 5)}–${entry.endTime.slice(0, 5)}`,
               entry.breakMinutes > 0 ? `${entry.breakMinutes} ${t('listView.minutes')} ${t('listView.break').toLowerCase()}` : null,
               entry.projectName,
+              entry.activityName,
               entry.location
             ]
               .filter(Boolean)
@@ -99,11 +108,15 @@ export function ListView({ entries, showEmployeeColumn, onEdit, onDelete, isLock
               <td className="list-view__duration">{hoursToHm(entry.durationHours)}</td>
               <td className="list-view__notes">{entry.notes ?? "—"}</td>
               <td>
-                {entry.projectName ? (
-                  <span className="badge badge--neutral">{entry.projectName}</span>
-                ) : (
-                  <span className="list-view__notes">—</span>
-                )}
+                {/* The activity goes under the project, so the column doesn't get any wider. */}
+                <div className="project-cell">
+                  {entry.projectName ? (
+                    <span className="badge badge--neutral">{entry.projectName}</span>
+                  ) : (
+                    !entry.activityName && <span className="list-view__notes">—</span>
+                  )}
+                  {entry.activityName && <span className="list-view__notes">{entry.activityName}</span>}
+                </div>
               </td>
               <td className="list-view__notes">
                 {entry.latitude != null && entry.longitude != null ? (

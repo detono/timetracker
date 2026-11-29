@@ -77,11 +77,39 @@ export interface TimeEntry {
   location: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** What kind of work it was, if the company uses activities. */
+  activityId: string | null;
+  activityName: string | null;
+}
+
+/** What kind of work an entry was, such as "Sales" or "Permit". */
+export interface Activity {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
+/** Who projects are done for. */
+export interface Client {
+  id: string;
+  name: string;
+  /** The client's code in another system, like accounting. */
+  externalId: string | null;
+  isActive: boolean;
+  /** Projects done for this client, archived ones included. */
+  projectCount: number;
+  totalHoursThisMonth: number;
+}
+
+export interface ClientInput {
+  name: string;
+  externalId: string | null;
 }
 
 export interface Project {
   id: string;
   name: string;
+  clientId: string | null;
   clientName: string | null;
   isActive: boolean;
   totalHoursLifetime: number;
@@ -97,6 +125,9 @@ export interface Project {
 
 export interface ProjectInput {
   name: string;
+  /** An existing client. Wins over clientName. */
+  clientId: string | null;
+  /** A client that doesn't exist yet; the API adds it, or reuses one with this name. */
   clientName: string | null;
   budgetHours: number | null;
   isBillable: boolean;
@@ -112,6 +143,60 @@ export interface ProjectHoursLine {
   totalHours: number;
   entryCount: number;
 }
+/** What the hours on the reports are split by. */
+export type HoursPer = "project" | "client" | "activity";
+
+/** Hours of one client or activity in a report; id and name are null for the hours without one. */
+export interface GroupedHoursLine {
+  id: string | null;
+  name: string | null;
+  /** How many projects these hours were logged on. */
+  projectCount: number;
+  /** The part of the hours logged on billable projects. */
+  billableHours: number;
+  totalHours: number;
+  entryCount: number;
+}
+
+/**
+ * The hours of one client or activity in one period or for one person (the reports'
+ * breakdown); id and name are null for the hours without one.
+ */
+export interface HoursBreakdownCell {
+  id: string | null;
+  name: string | null;
+  /** The period's first day (yyyy-MM-dd), or the person's id. */
+  columnKey: string;
+  /** The period's label (2026-W45), or the person's name. */
+  columnLabel: string;
+  totalHours: number;
+}
+
+/** Everything the charts split the hours worked by (leave isn't counted in any of it). */
+export interface ReportSplits {
+  projectLines: ProjectHoursLine[];
+  clientLines: GroupedHoursLine[];
+  activityLines: GroupedHoursLine[];
+  /** Per period, in the report's grouping. */
+  activityPeriods: HoursBreakdownCell[];
+  clientPeriods: HoursBreakdownCell[];
+  /** Per person: who works on what. */
+  activityPeople: HoursBreakdownCell[];
+}
+
+/** How the hours per project, client or activity show: what they're split by and how to change that. */
+export interface HoursPerView {
+  by: HoursPer;
+  /** The splits that make sense for this company. */
+  options: HoursPer[];
+  onChange: (by: HoursPer) => void;
+  projectLines: ProjectHoursLine[];
+  /** The hours per client or activity; empty when split per project. */
+  groupedLines: GroupedHoursLine[];
+  /** Whether there's anything to split: hours on a project or on an activity. */
+  available: boolean;
+}
+
 export interface ProjectBreakdown {
   userId: string;
   employeeName: string;
@@ -325,6 +410,8 @@ export interface Company {
   region: string | null;
   /** Employers also get an email about leave requests a supervisor handles. */
   copyEmployersOnLeaveRequests?: boolean;
+  /** Until which day (1-28) of the next month people can complete a month; null for none. Saving takes 0 for none. */
+  monthLockDay?: number | null;
 }
 
 export interface PublicHoliday {

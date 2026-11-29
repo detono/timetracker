@@ -1,33 +1,47 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CSSProperties, ReactNode } from "react";
-import type { HoursBalanceLine, HoursReport, LeaveBalance, ProjectHoursLine } from "../types";
+import type { GroupedHoursLine, HoursBalanceLine, HoursBreakdownCell, HoursReport, LeaveBalance, ProjectHoursLine, ReportSplits } from "../types";
+import { HoursPerToggle } from "./HoursPerToggle";
 import { hoursToHm } from "../utils/dateRange";
 import { localToday, signedHm } from "../utils/hoursOverview";
 import {
+  NONE_COLOR,
   billableShare,
   donutBackground,
   hourTypeTotals,
   periodTotals,
   personBalances,
-  shortPeriodLabel
+  pivotBreakdown,
+  seriesColors,
+  seriesKey,
+  shortPeriodLabel,
+  topWithOther,
+  treemapLayout
 } from "../utils/reportCharts";
 
 const LEAVE_PENDING = "var(--warn)";
 const LEAVE_LEFT = "var(--line)";
 const NOT_BILLABLE = "var(--ink-soft)";
+/** The projects shown one by one; the rest share an "Other" bar. */
+const TOP_PROJECTS = 8;
+/** The chart colors that are light enough for dark text on them (see SERIES_COLORS). */
+const LIGHT_COLORS = new Set(["#1baf7a", "#eda100", "#e87ba4", "#0ca30c", NONE_COLOR]);
+const inkOn = (color: string) => (LIGHT_COLORS.has(color) ? "#182019" : "#ffffff");
 
 interface ReportChartsProps {
   report: HoursReport;
   /** Empty with a project filter: worked vs. expected is about all of someone's hours. */
   balance: HoursBalanceLine[];
-  projectHours: ProjectHoursLine[];
+  /** The hours worked per project, client and activity; leave isn't in any of them. */
+  splits: ReportSplits;
   /** Null when leave couldn't be loaded; the leave parts are then left out. */
   leave: LeaveBalance[] | null;
   leaveYear: number;
 }
 
 /** The report's numbers as charts: the same data, filters and scope as the tables. */
-export function ReportCharts({ report, balance, projectHours, leave, leaveYear }: ReportChartsProps) {
+export function ReportCharts({ report, balance, splits, leave, leaveYear }: ReportChartsProps) {
   const { t } = useTranslation();
 
   if (report.lines.length === 0) {
@@ -37,7 +51,15 @@ export function ReportCharts({ report, balance, projectHours, leave, leaveYear }
   const people = personBalances(balance);
   const expected = balance.length > 0 ? people.reduce((sum, p) => sum + p.expected, 0) : null;
   const difference = people.reduce((sum, p) => sum + p.difference, 0);
-  const share = billableShare(projectHours);
+  const share = billableShare(splits.projectLines);
+  // A chart only shows when the company uses what it splits by.
+  const hasProjects = splits.projectLines.some((l) => l.projectId !== null);
+  const hasClients = splits.clientLines.some((l) => l.id !== null);
+  const hasActivities = splits.activityLines.some((l) => l.id !== null);
+  // The same color for a client or activity in every chart.
+  const clientColor = seriesColors(splits.clientLines);
+  const activityColor = seriesColors(splits.activityLines);
+  const peopleWithHours = new Set(splits.activityPeople.map((c) => c.columnKey)).size;
   const leaveWithAllowance = (leave ?? []).filter((l) => l.allowanceHours !== null || l.usedHours > 0 || l.pendingHours > 0);
 
   return (
@@ -75,9 +97,30 @@ export function ReportCharts({ report, balance, projectHours, leave, leaveYear }
       <PeriodChart report={report} balance={balance} />
 
       <div className="report-charts__grid">
-        {share && <ProjectBars lines={projectHours} />}
         <HourTypeDonut report={report} />
+        {hasActivities && (
+          <SplitDonut id="activities" title={t('reports.perTitle.activity')} lines={splits.activityLines}
+            colorOf={activityColor} noneLabel={t('reports.perNone.activity')} />
+        )}
+        {hasClients && (
+          <SplitDonut id="clients" title={t('reports.perTitle.client')} lines={splits.clientLines}
+            colorOf={clientColor} noneLabel={t('reports.perNone.client')} />
+        )}
+        {hasProjects && <ProjectBars lines={splits.projectLines} />}
       </div>
+
+      {(hasActivities || hasClients) && (
+        <TrendChart
+          grouping={report.grouping}
+          activity={hasActivities ? { cells: splits.activityPeriods, colorOf: activityColor } : null}
+          client={hasClients ? { cells: splits.clientPeriods, colorOf: clientColor } : null}
+        />
+      )}
+
+      {hasClients && hasProjects && <ClientProjectTreemap lines={splits.projectLines} colorOf={(name) =>
+        clientColor(splits.clientLines.find((l) => l.name === name)?.id ?? null)} />}
+
+      {hasActivities && peopleWithHours > 1 && <WhoWorksOnWhat cells={splits.activityPeople} />}
 
       {(people.length > 1 || leaveWithAllowance.length > 0) && (
         <div className="report-charts__grid">
@@ -169,17 +212,20 @@ function PeriodChart({ report, balance }: { report: HoursReport; balance: HoursB
   );
 }
 
+/** The hours worked on the biggest projects; the rest together as "Other". */
 function ProjectBars({ lines }: { lines: ProjectHoursLine[] }) {
   const { t } = useTranslation();
   const total = sum(lines, (l) => l.totalHours);
-  const max = Math.max(...lines.map((l) => l.totalHours), 1);
+  const { top, otherHours } = topWithOther(lines, TOP_PROJECTS);
+  const max = Math.max(...top.map((l) => l.totalHours), otherHours, 1);
+  const otherCount = lines.length - top.length;
 
   return (
     <section className="report-charts__card" aria-labelledby="report-charts-projects">
-      <h2 id="report-charts-projects" className="report-charts__title">{t('reports.projectsTitle')}</h2>
+      <h2 id="report-charts-projects" className="report-charts__title">{t('reports.perTitle.project')}</h2>
       <p className="form__hint">{t('reports.charts.projectsHint')}</p>
       <ul className="report-charts__bars">
-        {[...lines].sort((a, b) => b.totalHours - a.totalHours).map((line) => (
+        {top.map((line) => (
           <li key={line.projectId ?? "none"}>
             <div className="report-charts__bar-row">
               <span>
@@ -193,7 +239,222 @@ function ProjectBars({ lines }: { lines: ProjectHoursLine[] }) {
             </span>
           </li>
         ))}
+        {otherCount > 0 && (
+          <li>
+            <div className="report-charts__bar-row">
+              <span className="report-charts__muted">{t('reports.charts.otherProjects', { count: otherCount })}</span>
+              <span className="report-charts__muted report-charts__num">{hoursToHm(otherHours)} · {percent(otherHours, total)}</span>
+            </div>
+            <span className="report-charts__track" aria-hidden="true">
+              <span style={{ width: `${(otherHours / max) * 100}%`, background: NOT_BILLABLE }} />
+            </span>
+          </li>
+        )}
       </ul>
+    </section>
+  );
+}
+
+/** The hours worked per client or activity as a ring, with the hours and share of each. */
+function SplitDonut({ id, title, lines, colorOf, noneLabel }: {
+  id: string; title: string; lines: GroupedHoursLine[]; colorOf: (id: string | null) => string; noneLabel: string;
+}) {
+  const { t } = useTranslation();
+  const total = sum(lines, (l) => l.totalHours);
+  const sorted = [...lines].sort((a, b) => Number(a.id === null) - Number(b.id === null) || b.totalHours - a.totalHours);
+
+  return (
+    <section className="report-charts__card" aria-labelledby={`report-charts-${id}`}>
+      <h2 id={`report-charts-${id}`} className="report-charts__title">{title}</h2>
+      <p className="form__hint">{t('reports.charts.workedShareHint')}</p>
+      <div className="report-charts__donut-row">
+        <Donut label={title} parts={sorted.map((line) => ({ value: line.totalHours, color: colorOf(line.id) }))}>
+          <strong>{hoursToHm(total)}</strong>
+          <span>{t('reports.charts.workedShort')}</span>
+        </Donut>
+        <ul className="report-charts__legend-list">
+          {sorted.map((line) => (
+            <li key={line.id ?? "none"}>
+              <span className="report-charts__swatch" style={{ background: colorOf(line.id) }} />
+              <span className={line.name ? "report-charts__legend-name" : "report-charts__legend-name report-charts__muted"}>
+                {line.name ?? noneLabel}
+              </span>
+              <span className="report-charts__num">{hoursToHm(line.totalHours)}</span>
+              <span className="report-charts__muted report-charts__num report-charts__pct">{percent(line.totalHours, total)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+type TrendBy = "activity" | "client";
+
+/** Each period's hours worked as a stacked bar, per activity or per client: how the mix changes. */
+function TrendChart({ grouping, activity, client }: {
+  grouping: HoursReport["grouping"];
+  activity: { cells: HoursBreakdownCell[]; colorOf: (id: string | null) => string } | null;
+  client: { cells: HoursBreakdownCell[]; colorOf: (id: string | null) => string } | null;
+}) {
+  const { t, i18n } = useTranslation();
+  const [chosen, setChosen] = useState<TrendBy>(activity ? "activity" : "client");
+  const by: TrendBy = chosen === "activity" ? (activity ? "activity" : "client") : client ? "client" : "activity";
+  const data = (by === "activity" ? activity : client)!;
+  const { columns, series } = pivotBreakdown(data.cells);
+  const max = Math.max(...columns.map((c) => c.total), 1);
+  const noneLabel = t(`reports.perNone.${by}`);
+  const options: TrendBy[] = [...(activity ? ["activity" as const] : []), ...(client ? ["client" as const] : [])];
+
+  return (
+    <section className="report-charts__card" aria-labelledby="report-charts-trend">
+      <div className="report-charts__head">
+        <div>
+          <h2 id="report-charts-trend" className="report-charts__title">{t(`reports.charts.trendTitle.${by}`)}</h2>
+          <p className="form__hint">{t('reports.charts.trendHint')}</p>
+        </div>
+        <HoursPerToggle value={by} options={options} onChange={(value) => setChosen(value as TrendBy)} />
+      </div>
+      <div className="report-charts__legend">
+        {series.map((s) => (
+          <span key={seriesKey(s.id)}>
+            <span className="report-charts__swatch" style={{ background: data.colorOf(s.id) }} />{s.name ?? noneLabel}
+          </span>
+        ))}
+      </div>
+      {columns.length === 0 ? (
+        <p className="empty-state">{t('reports.emptyState')}</p>
+      ) : (
+        <div className="report-charts__scroll">
+          <ol className="report-charts__columns" style={{ "--columns": columns.length } as CSSProperties}>
+            {columns.map((column) => {
+              const label = shortPeriodLabel(column.key, grouping, i18n.language);
+              const summary = `${label}: ${series
+                .filter((s) => column.hours.get(seriesKey(s.id)))
+                .map((s) => `${s.name ?? noneLabel} ${hoursToHm(column.hours.get(seriesKey(s.id)) ?? 0)}`)
+                .join(", ")}`;
+              return (
+                <li key={column.key} className="report-charts__column" title={summary}>
+                  <span className="report-charts__column-value">{hoursToHm(column.total)}</span>
+                  <span className="report-charts__plot" aria-hidden="true">
+                    <span className="report-charts__stacked" style={{ height: `${(column.total / max) * 100}%` }}>
+                      {series.map((s) => {
+                        const hours = column.hours.get(seriesKey(s.id)) ?? 0;
+                        return hours > 0 && (
+                          <span key={seriesKey(s.id)} style={{ flexGrow: hours, background: data.colorOf(s.id) }} />
+                        );
+                      })}
+                    </span>
+                  </span>
+                  <span className="report-charts__column-label">{label}</span>
+                  <span className="visually-hidden">{summary}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** A block per client as wide as its share of the hours, split into its projects. */
+function ClientProjectTreemap({ lines, colorOf }: { lines: ProjectHoursLine[]; colorOf: (clientName: string | null) => string }) {
+  const { t } = useTranslation();
+  const blocks = treemapLayout(lines);
+
+  return (
+    <section className="report-charts__card" aria-labelledby="report-charts-treemap">
+      <h2 id="report-charts-treemap" className="report-charts__title">{t('reports.charts.treemapTitle')}</h2>
+      <p className="form__hint">{t('reports.charts.treemapHint')}</p>
+      <div className="report-charts__treemap">
+        {blocks.map((block) => {
+          const color = colorOf(block.clientName);
+          const clientName = block.clientName ?? t('reports.perNone.client');
+          return (
+            <div key={block.clientName ?? "none"} className="report-charts__treemap-client"
+              style={{ left: `${block.x}%`, width: `${block.width}%` }}>
+              {block.projects.map((project, i) => {
+                const name = project.name ?? t('reports.noProject');
+                // Text only where it fits (a line for the project, two with the client's name);
+                // the tooltip always has it.
+                const roomy = block.width >= 7 && project.height >= 10;
+                const withClient = i === 0 && project.height >= 18;
+                return (
+                  <div key={project.id ?? "none"} className="report-charts__treemap-project"
+                    title={`${clientName} · ${name}: ${hoursToHm(project.hours)}`}
+                    style={{ top: `${project.y}%`, height: `${project.height}%`, background: color, color: inkOn(color) }}>
+                    {roomy && (
+                      <>
+                        {withClient && <strong>{clientName}</strong>}
+                        <span>{name} · {hoursToHm(project.hours)}</span>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+      <ul className="visually-hidden">
+        {blocks.map((block) => (
+          <li key={block.clientName ?? "none"}>
+            {block.clientName ?? t('reports.perNone.client')}: {hoursToHm(block.hours)} (
+            {block.projects.map((p) => `${p.name ?? t('reports.noProject')} ${hoursToHm(p.hours)}`).join(", ")})
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A person per row and an activity per column; the more hours, the darker the cell. */
+function WhoWorksOnWhat({ cells }: { cells: HoursBreakdownCell[] }) {
+  const { t } = useTranslation();
+  const { columns: people, series: activities } = pivotBreakdown(cells);
+  const max = Math.max(...cells.map((c) => c.totalHours), 1);
+  const sorted = [...people].sort((a, b) => a.label.localeCompare(b.label));
+
+  return (
+    <section className="report-charts__card" aria-labelledby="report-charts-matrix">
+      <h2 id="report-charts-matrix" className="report-charts__title">{t('reports.charts.matrixTitle')}</h2>
+      <p className="form__hint">{t('reports.charts.matrixHint')}</p>
+      <div className="table-scroll">
+        <table className="report-charts__matrix">
+          <thead>
+            <tr>
+              <th scope="col"><span className="visually-hidden">{t('reports.table.employee')}</span></th>
+              {activities.map((a) => (
+                <th key={seriesKey(a.id)} scope="col" className={a.name ? undefined : "report-charts__muted"}>
+                  {a.name ?? t('reports.perNone.activity')}
+                </th>
+              ))}
+              <th scope="col">{t('reports.charts.total')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((person) => (
+              <tr key={person.key}>
+                <th scope="row">{person.label}</th>
+                {activities.map((a) => {
+                  const hours = person.hours.get(seriesKey(a.id)) ?? 0;
+                  const strength = Math.round((hours / max) * 85);
+                  return (
+                    <td key={seriesKey(a.id)} className="report-charts__num" style={hours > 0 ? {
+                      background: `color-mix(in srgb, var(--color-primary) ${strength}%, transparent)`,
+                      color: strength > 45 ? "var(--color-on-primary)" : undefined
+                    } : undefined}>
+                      {hours > 0 ? hoursToHm(hours) : "–"}
+                    </td>
+                  );
+                })}
+                <td className="report-charts__num report-charts__matrix-total">{hoursToHm(person.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

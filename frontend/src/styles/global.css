@@ -2117,6 +2117,87 @@ button.planboard__entry:hover {
   border-top: 2px solid var(--ink);
 }
 
+/* Hours per activity or client per period: one stacked bar per period, with a thin gap between the parts. */
+.report-charts__stacked {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  width: 70%;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+}
+
+.report-charts__stacked > span { min-height: 1px; }
+
+/* Clients and projects: a block per client, side by side, split top to bottom into its projects. */
+.report-charts__treemap {
+  position: relative;
+  height: 15rem;
+  margin-top: 1rem;
+}
+
+.report-charts__treemap-client {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  container-type: inline-size;
+}
+
+.report-charts__treemap-project {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  overflow: hidden;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--paper-raised);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.report-charts__treemap-project strong { font-size: 0.8rem; }
+.report-charts__treemap-project > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* On a phone a small client's block gets too narrow for even a letter; the tooltip has it. */
+@container (max-width: 2.5rem) {
+  .report-charts__treemap-project > * { display: none; }
+}
+
+/* Who works on what: people down, activities across, darker for more hours. */
+.report-charts__matrix {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 0.82rem;
+}
+
+.report-charts__matrix th {
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 0 0.4rem 0.3rem;
+}
+
+.report-charts__matrix th[scope="row"] {
+  text-align: left;
+  white-space: nowrap;
+  color: var(--ink);
+  padding-right: 0.75rem;
+}
+
+.report-charts__matrix td {
+  min-width: 4rem;
+  padding: 0.5rem 0.4rem;
+  text-align: center;
+  border-radius: 4px;
+  color: var(--ink);
+}
+
+.report-charts__matrix-total { font-weight: 600; }
+
 /* Horizontal bars (projects) */
 .report-charts__bars {
   display: flex;
@@ -2147,6 +2228,16 @@ button.planboard__entry:hover {
   display: block;
   height: 100%;
   border-radius: 999px;
+}
+
+/* Billable and the rest side by side in one bar. */
+.report-charts__track--split {
+  display: flex;
+}
+
+.report-charts__track--split > span {
+  flex: none;
+  border-radius: 0;
 }
 
 /* Donuts: a conic gradient with a disc on top for the hole. */
@@ -2527,4 +2618,47 @@ button.planboard__entry:hover {
   background: var(--tint);
   color: var(--tint-ink);
   font-weight: 600;
+}
+
+/* ---------- Combobox (pick an existing client, or type a new one) ---------- */
+
+.combobox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.combobox__list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 14rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: var(--paper-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.combobox__option {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.combobox__option:hover,
+.combobox__option.is-active {
+  background: var(--paper);
+}
+
+.combobox__option--new {
+  color: var(--color-primary);
 }

@@ -16,6 +16,7 @@ import { localToday } from "../utils/hoursOverview";
 import { isInLockedMonth, lockedMonthKeys } from "../utils/lockedMonths";
 import { usePublicHolidays } from "../utils/publicHolidays";
 import { projectsApi } from "../api/projectsApi"; // <-- 1. Added this import
+import { activitiesApi } from "../api/activitiesApi";
 import { extractErrorMessage } from "../api/client";
 import { ViewToggle, type ViewMode } from "../components/ViewToggle";
 import { ListView } from "../components/ListView";
@@ -25,7 +26,7 @@ import { TimeEntryForm, type TimeEntryFormValues } from "../components/TimeEntry
 import { WeekNavigator } from "../components/WeekNavigator";
 import { useConfirm } from "../components/ConfirmDialog";
 import { getWeekRange, hoursToHm } from "../utils/dateRange";
-import type { HourType, Project, TimeEntry, WorkSchedule } from "../types";
+import type { Activity, HourType, Project, TimeEntry, WorkSchedule } from "../types";
 import type { ShellContext } from "../utils/leave";
 
 export function DashboardPage() {
@@ -40,7 +41,10 @@ export function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<TimeEntry | null>(null);
+  /** The entry being logged again, if the form was opened with Copy. */
+  const [copying, setCopying] = useState<TimeEntry | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
   const [lockedMonths, setLockedMonths] = useState<Set<string>>(new Set());
   const { pendingLeaveCount } = useOutletContext<ShellContext>();
   // Your work schedule, so new hours start with your usual times.
@@ -68,12 +72,14 @@ export function DashboardPage() {
     setError(null);
     try {
       // 2. Added projectsApi.getAll(false) to fetch active projects alongside the other data
-      const [entriesData, hourTypesData, projectsData, lockedData] = await Promise.all([
+      const [entriesData, hourTypesData, projectsData, lockedData, activitiesData] = await Promise.all([
         getMyTimeEntries(user?.userId, from, to),
         getHourTypes(),
         projectsApi.getAll(false),
-        getLockedMonths()
+        getLockedMonths(),
+        activitiesApi.getAll()
       ]);
+      setActivities(activitiesData);
       setLockedMonths(lockedMonthKeys(lockedData));
       setEntries(entriesData);
       setHourTypes(hourTypesData);
@@ -103,10 +109,25 @@ export function DashboardPage() {
       notes: values.notes || null,
       location: values.location.trim() || null,
       latitude: values.latitude,
-      longitude: values.longitude
+      longitude: values.longitude,
+      activityId: values.activityId || null
     });
     setShowForm(false);
+    setCopying(null);
     await loadEntries();
+  }
+
+  // One form at a time: copying, editing and logging new hours replace each other.
+  function startCopy(entry: TimeEntry) {
+    setEditing(null);
+    setCopying(entry);
+    setShowForm(true);
+  }
+
+  function startEdit(entry: TimeEntry) {
+    setCopying(null);
+    setShowForm(false);
+    setEditing(entry);
   }
 
   async function handleUpdate(values: TimeEntryFormValues) {
@@ -122,7 +143,8 @@ export function DashboardPage() {
       notes: values.notes || null,
       location: values.location.trim() || null,
       latitude: values.latitude,
-      longitude: values.longitude
+      longitude: values.longitude,
+      activityId: values.activityId || null
     });
     setEditing(null);
     await loadEntries();
@@ -156,7 +178,7 @@ export function DashboardPage() {
         </div>
         <div className="page__header-actions">
           <ViewToggle value={view} onChange={setView} />
-          <button className="btn btn--primary" onClick={() => setShowForm(true)}>
+          <button className="btn btn--primary" onClick={() => { setEditing(null); setCopying(null); setShowForm(true); }}>
             {t('dashboard.logHoursBtn')}
           </button>
         </div>
@@ -177,17 +199,23 @@ export function DashboardPage() {
 
       {(showForm || editing) && (
         <div className="panel">
-          <h2>{editing ? t('dashboard.editEntry') : t('dashboard.logNewHours')}</h2>
+          <h2>{editing ? t('dashboard.editEntry') : copying ? t('dashboard.copyEntry') : t('dashboard.logNewHours')}</h2>
           <TimeEntryForm
+            // A fresh form for every entry it's opened with, so it starts from that entry.
+            key={editing ? `edit-${editing.id}` : copying ? `copy-${copying.id}` : "new"}
+            copyOf={editing ? undefined : copying ?? undefined}
             projects={projects}
+            activities={activities}
             initial={editing ?? undefined}
             hourTypes={hourTypes}
             lockedMonths={lockedMonths}
             schedule={schedule}
+            loggedEntries={entries}
             onSubmit={editing ? handleUpdate : handleCreate}
             onCancel={() => {
               setShowForm(false);
               setEditing(null);
+              setCopying(null);
             }}
           />
         </div>
@@ -198,12 +226,12 @@ export function DashboardPage() {
       {loading ? (
         <p className="empty-state">{t('common.loading')}</p>
       ) : view === "list" ? (
-        <ListView entries={entries} onEdit={setEditing} onDelete={handleDelete} isLocked={isLocked} />
+        <ListView entries={entries} onEdit={startEdit} onCopy={startCopy} onDelete={handleDelete} isLocked={isLocked} />
       ) : (
         <PlanBoard
           days={days}
           entries={entries}
-          onEdit={setEditing}
+          onEdit={startEdit}
           isLocked={isLocked}
           holidays={holidays}
           schedules={tracksHours && schedule && user ? { [user.userId]: schedule } : undefined}

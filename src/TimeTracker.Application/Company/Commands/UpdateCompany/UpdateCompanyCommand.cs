@@ -7,6 +7,7 @@ namespace TimeTracker.Application.Company.Commands.UpdateCompany;
 /// <summary>
 /// Employer-only: renames the company and sets its address, and whether employers get a copy
 /// of leave requests a supervisor handles (left out: unchanged).
+/// <paramref name="MonthLockDay"/>: 1 to 28, 0 for none, left out: unchanged.
 /// </summary>
 public record UpdateCompanyCommand(
     string Name,
@@ -15,4 +16,5 @@ public record UpdateCompanyCommand(
     string? City,
     string? CountryCode,
     string? Region,
-    bool? CopyEmployersOnLeaveRequests = null) : IRequest<Result<CompanyDto>>;
+    bool? CopyEmployersOnLeaveRequests = null,
+    int? MonthLockDay = null) : IRequest<Result<CompanyDto>>;

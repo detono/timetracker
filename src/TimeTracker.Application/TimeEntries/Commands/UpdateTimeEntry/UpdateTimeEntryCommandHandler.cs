@@ -60,6 +60,11 @@ public class UpdateTimeEntryCommandHandler(
             projectName = project.Name;
         }
 
+        var activity = await EntryActivities.ResolveAsync(unitOfWork, request.ActivityId, entry.ActivityId, cancellationToken);
+        if (!activity.Succeeded) {
+            return Result<TimeEntryDto>.Failure(activity.Error!, activity.ErrorType);
+        }
+
         var before = audit.IsDoneBy(entry.UserId)
             ? null
             : AuditTrail.Describe(entry, await unitOfWork.HourTypes.GetByIdAsync(entry.HourTypeId, cancellationToken));
@@ -69,6 +74,7 @@ public class UpdateTimeEntryCommandHandler(
         entry.SetHourType(request.HourTypeId);
         entry.UpdateNotes(request.Notes);
         entry.UpdateProjectId(request.ProjectId);
+        entry.SetActivity(activity.Value?.Id);
         entry.SetLocation(request.Location, request.Latitude, request.Longitude);
         
         unitOfWork.TimeEntries.Update(entry);
@@ -99,7 +105,9 @@ public class UpdateTimeEntryCommandHandler(
             projectName,
             entry.Location,
             entry.Latitude,
-            entry.Longitude
+            entry.Longitude,
+            entry.ActivityId,
+            activity.Value?.Name
         );
 
 

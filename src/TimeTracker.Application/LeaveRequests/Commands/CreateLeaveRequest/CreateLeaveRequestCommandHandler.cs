@@ -4,6 +4,7 @@ using TimeTracker.Application.Common.Models;
 using TimeTracker.Application.Leave;
 using TimeTracker.Application.LeaveRequests.Dtos;
 using TimeTracker.Application.LockedMonths;
+using TimeTracker.Application.Notifications;
 using TimeTracker.Application.Webhooks;
 using TimeTracker.Domain.Entities;
 using TimeTracker.Domain.Enums;
@@ -18,7 +19,8 @@ public class CreateLeaveRequestCommandHandler(
     MonthLocks monthLocks,
     LeaveRequestMapper mapper,
     LeaveNotifications notifications,
-    WebhookQueue webhooks
+    WebhookQueue webhooks,
+    NotificationFeed feed
 ) : IRequestHandler<CreateLeaveRequestCommand, Result<LeaveRequestDto>> {
     public async Task<Result<LeaveRequestDto>> Handle(CreateLeaveRequestCommand request, CancellationToken cancellationToken) {
         // Employers log their own time off directly as hours; there's nobody to approve it.
@@ -62,6 +64,7 @@ public class CreateLeaveRequestCommandHandler(
             request.FirstDayPart, request.LastDayPart, request.StartTime, request.EndTime);
         await unitOfWork.LeaveRequests.AddAsync(leaveRequest, cancellationToken);
         await webhooks.LeaveChangedAsync(leaveRequest, requester, hourType, requester, null, cancellationToken);
+        await feed.LeaveChangedAsync(leaveRequest, requester, requester.Id, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await notifications.RequestSubmittedAsync(leaveRequest, requester, hourType, cancellationToken);

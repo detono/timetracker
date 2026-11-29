@@ -20,7 +20,6 @@
     "addNew": "Ajouter un nouveau projet",
     "editProject": "Modifier le projet",
     "name": "Nom du projet",
-    "clientName": "Nom du client",
     "optional": "Optionnel",
     "createProject": "Créer le projet",
     "confirmDeactivate": "Êtes-vous sûr de vouloir archiver le projet '{{name}}' ?",
@@ -55,7 +54,14 @@
     "budgetUsed": "{{percent}} % de {{budget}}",
     "allTime": "Depuis le début",
     "noHoursYet": "Aucune heure encodée.",
-    "total": "Total"
+    "total": "Total",
+    "client": "Client",
+    "createClient": "Ajouter le client « {{name}} »",
+    "tabs": {
+      "projects": "Projets",
+      "clients": "Clients",
+      "activities": "Activités"
+    }
   },
   "timeEntryForm": {
     "errorSave": "Impossible d'enregistrer cette entrée.",
@@ -80,7 +86,9 @@
       "denied": "L'accès à la position a été refusé. Vous pouvez l'autoriser dans les paramètres du site de votre navigateur.",
       "unavailable": "Impossible de déterminer votre position.",
       "timeout": "La localisation a pris trop de temps. Veuillez réessayer."
-    }
+    },
+    "activity": "Activité",
+    "noActivity": "Aucune activité"
   },
   "planBoard": {
     "emptyState": "Aucune heure enregistrée pour cette période pour le moment.",
@@ -101,7 +109,8 @@
     "notes": "Remarques",
     "actions": "Actions",
     "minutes": "min",
-    "location": "Lieu"
+    "location": "Lieu",
+    "copy": "Copier"
   },
   "login": {
     "tagline": "Enregistrez les heures. Voyez toute l'équipe. Plus de devinettes à la paie.",
@@ -163,7 +172,8 @@
     "editEntry": "Modifier l'entrée",
     "logNewHours": "Enregistrer de nouvelles heures",
     "confirmDeleteTitle": "Supprimer cette entrée de temps ?",
-    "confirmDelete": "Cette action est irréversible."
+    "confirmDelete": "Cette action est irréversible.",
+    "copyEntry": "Enregistrer à nouveau ces heures"
   },
   "account": {
     "title": "Mon compte",
@@ -246,7 +256,9 @@
       "difference": "Différence",
       "project": "Projet",
       "client": "Client",
-      "billable": "Facturable"
+      "billable": "Facturable",
+      "projects": "Projets",
+      "billableHours": "Heures facturables"
     },
     "downloadBalanceCsv": "Télécharger prestées vs. prévues (CSV)",
     "downloadEntriesCsv": "Télécharger toutes les prestations (CSV)",
@@ -254,8 +266,6 @@
     "balanceHint": "Heures encodées face à l'horaire de chacun, avec les mêmes règles que Mes heures : jusqu'à hier (aujourd'hui dès qu'il est encodé), sans les jours fériés. Les personnes qui ne suivent pas leurs heures ne sont pas listées.",
     "project": "Projet",
     "allProjects": "Tous les projets",
-    "projectsTitle": "Heures par projet",
-    "downloadProjectsCsv": "Télécharger les heures par projet (CSV)",
     "billableSummary": "{{billable}} facturables sur {{total}} au total.",
     "noProject": "Sans projet",
     "yes": "Oui",
@@ -274,7 +284,7 @@
       "even": "dans l’horaire",
       "billable": "Facturable",
       "billableHours": "{{hours}} sur des projets facturables",
-      "billableRing": "Part facturable de toutes les heures",
+      "billableRing": "Part facturable des heures travaillées",
       "leaveLeft": "Congé restant en {{year}}",
       "leaveTaken": "Congé pris en {{year}}",
       "leaveUsedPending": "{{used}} pris, {{pending}} en attente d’approbation",
@@ -300,7 +310,42 @@
       "left": "Restant",
       "leftHours": "{{hours}} restantes",
       "over": "en trop",
-      "overAllowance": "{{hours}} au-delà du quota"
+      "overAllowance": "{{hours}} au-delà du quota",
+      "groupedHint": "Heures sur des projets facturables en couleur, le reste en gris.",
+      "workedShort": "travaillées",
+      "workedShareHint": "Part des heures travaillées ; les congés ne comptent pas.",
+      "otherProjects": "Autres projets ({{count}})",
+      "trendTitle": {
+        "activity": "Heures par activité au fil du temps",
+        "client": "Heures par client au fil du temps"
+      },
+      "trendHint": "Les heures travaillées par période, sans les congés.",
+      "treemapTitle": "Clients et projets",
+      "treemapHint": "Chaque bloc est un client, divisé en ses projets, à la taille des heures travaillées.",
+      "matrixTitle": "Qui travaille sur quoi",
+      "matrixHint": "Heures travaillées par personne et par activité.",
+      "total": "Total"
+    },
+    "hoursPer": "Heures par",
+    "per": {
+      "project": "Projet",
+      "client": "Client",
+      "activity": "Activité"
+    },
+    "perTitle": {
+      "project": "Heures par projet",
+      "client": "Heures par client",
+      "activity": "Heures par activité"
+    },
+    "perDownload": {
+      "project": "Télécharger les heures par projet (CSV)",
+      "client": "Télécharger les heures par client (CSV)",
+      "activity": "Télécharger les heures par activité (CSV)"
+    },
+    "perNone": {
+      "project": "Sans projet",
+      "client": "Aucun client",
+      "activity": "Aucune activité"
     }
   },
   "team": {
@@ -582,7 +627,12 @@
     "confirmDeleteHoliday": "Tout le monde sera alors censé travailler ce jour-là.",
     "leaveRequestsTitle": "Demandes de congé",
     "copyEmployers": "Les employeurs reçoivent aussi les demandes de congé gérées par un responsable",
-    "copyEmployersHint": "Les demandes de congé vont au responsable de la personne s'il approuve les congés, sinon aux employeurs. Si c'est activé, les employeurs en reçoivent aussi une copie et peuvent aussi l'approuver ou la refuser."
+    "copyEmployersHint": "Les demandes de congé vont au responsable de la personne s'il approuve les congés, sinon aux employeurs. Si c'est activé, les employeurs en reçoivent aussi une copie et peuvent aussi l'approuver ou la refuser.",
+    "monthLockTitle": "Verrouillage du mois",
+    "monthLockDay": "Un mois doit être complet pour",
+    "noMonthLockDay": "Pas de jour fixe",
+    "monthLockDayOption": "Le jour {{day}} du mois suivant",
+    "monthLockHint": "L'app mobile le rappelle, deux jours avant et le jour même, à ceux à qui il manque des jours. Ce n'est qu'un rappel : vous verrouillez toujours le mois vous-même."
   },
   "choosePassword": {
     "title": "Choisissez votre propre mot de passe",
@@ -718,5 +768,36 @@
     "banner": "{{admin}}, vous êtes connecté comme {{name}} ({{company}}) pour l'assistance. Tout ce que vous modifiez apparaît dans le journal d'activité de l'entreprise.",
     "end": "Retour à mon compte",
     "accountLocked": "Connecté comme quelqu'un d'autre, vous ne pouvez pas changer son mot de passe. Sa langue ne change que pour vous."
+  },
+  "clients": {
+    "addNew": "Ajouter un client",
+    "edit": "Modifier le client",
+    "name": "Nom du client",
+    "externalId": "Code comptable",
+    "externalIdHint": "Le code du client dans votre logiciel de comptabilité ou de facturation.",
+    "create": "Ajouter le client",
+    "table": {
+      "name": "Nom",
+      "externalId": "Code comptable",
+      "projects": "Projets",
+      "thisMonth": "Ce mois-ci",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "none": "Pas encore de clients. Ils sont aussi ajoutés quand vous en saisissez un nouveau sur un projet."
+  },
+  "activities": {
+    "addNew": "Ajouter une activité",
+    "edit": "Modifier l’activité",
+    "name": "Nom de l’activité",
+    "namePlaceholder": "Vente, Support, Permis…",
+    "create": "Ajouter l’activité",
+    "explainer": "Le type de travail des heures, choisi en les enregistrant. À côté du type d’heures : celui-là dit travail ou congé, celle-ci dit quel travail. Sans activités, personne ne voit le champ.",
+    "table": {
+      "name": "Nom",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "none": "Pas encore d’activités."
   }
 }

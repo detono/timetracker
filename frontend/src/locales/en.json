@@ -33,7 +33,8 @@
     "notes": "Notes",
     "actions": "Actions",
     "minutes": "min",
-    "location": "Location"
+    "location": "Location",
+    "copy": "Copy"
   },
   "timeEntryForm": {
     "errorSave": "Could not save this entry.",
@@ -58,7 +59,9 @@
       "denied": "Location permission was denied. You can allow it in your browser's site settings.",
       "unavailable": "Could not determine your location.",
       "timeout": "Getting your location took too long. Please try again."
-    }
+    },
+    "activity": "Activity",
+    "noActivity": "No activity"
   },
   "employees": {
     "title": "Manage employees",
@@ -111,7 +114,8 @@
     "editEntry": "Edit entry",
     "logNewHours": "Log new hours",
     "confirmDeleteTitle": "Delete this time entry?",
-    "confirmDelete": "This can't be undone."
+    "confirmDelete": "This can't be undone.",
+    "copyEntry": "Log these hours again"
   },
   "account": {
     "title": "My account",
@@ -203,7 +207,9 @@
       "difference": "Difference",
       "project": "Project",
       "client": "Client",
-      "billable": "Billable"
+      "billable": "Billable",
+      "projects": "Projects",
+      "billableHours": "Billable hours"
     },
     "downloadBalanceCsv": "Download worked vs. expected (CSV)",
     "downloadEntriesCsv": "Download all entries (CSV)",
@@ -211,8 +217,6 @@
     "balanceHint": "Logged hours against each person's work schedule, with the same rules as My hours: up to yesterday (today once it's logged), without public holidays. People who don't track hours aren't listed.",
     "project": "Project",
     "allProjects": "All projects",
-    "projectsTitle": "Hours per project",
-    "downloadProjectsCsv": "Download hours per project (CSV)",
     "billableSummary": "{{billable}} billable of {{total}} in total.",
     "noProject": "No project",
     "yes": "Yes",
@@ -231,7 +235,7 @@
       "even": "on schedule",
       "billable": "Billable",
       "billableHours": "{{hours}} on billable projects",
-      "billableRing": "Billable share of all hours",
+      "billableRing": "Billable share of the hours worked",
       "leaveLeft": "Leave left in {{year}}",
       "leaveTaken": "Leave taken in {{year}}",
       "leaveUsedPending": "{{used}} used, {{pending}} waiting for approval",
@@ -257,7 +261,42 @@
       "left": "Left",
       "leftHours": "{{hours}} left",
       "over": "over",
-      "overAllowance": "{{hours}} over the allowance"
+      "overAllowance": "{{hours}} over the allowance",
+      "groupedHint": "Hours on billable projects in color, the rest in grey.",
+      "workedShort": "worked",
+      "workedShareHint": "Share of the hours worked; leave isn't counted.",
+      "otherProjects": "Other projects ({{count}})",
+      "trendTitle": {
+        "activity": "Hours per activity over time",
+        "client": "Hours per client over time"
+      },
+      "trendHint": "The hours worked in each period, without leave.",
+      "treemapTitle": "Clients and projects",
+      "treemapHint": "Each block is a client, split into its projects, sized by the hours worked.",
+      "matrixTitle": "Who works on what",
+      "matrixHint": "Hours worked per person and activity.",
+      "total": "Total"
+    },
+    "hoursPer": "Hours per",
+    "per": {
+      "project": "Project",
+      "client": "Client",
+      "activity": "Activity"
+    },
+    "perTitle": {
+      "project": "Hours per project",
+      "client": "Hours per client",
+      "activity": "Hours per activity"
+    },
+    "perDownload": {
+      "project": "Download hours per project (CSV)",
+      "client": "Download hours per client (CSV)",
+      "activity": "Download hours per activity (CSV)"
+    },
+    "perNone": {
+      "project": "No project",
+      "client": "No client",
+      "activity": "No activity"
     }
   },
   "projects": {
@@ -266,7 +305,6 @@
     "addNew": "Add a project",
     "editProject": "Edit project",
     "name": "Project name",
-    "clientName": "Client name",
     "optional": "Optional",
     "createProject": "Create project",
     "confirmDeactivate": "Are you sure you want to archive the project '{{name}}'?",
@@ -301,7 +339,14 @@
     "budgetUsed": "{{percent}}% of {{budget}}",
     "allTime": "All time",
     "noHoursYet": "No hours logged yet.",
-    "total": "Total"
+    "total": "Total",
+    "client": "Client",
+    "createClient": "Create client “{{name}}”",
+    "tabs": {
+      "projects": "Projects",
+      "clients": "Clients",
+      "activities": "Activities"
+    }
   },
   "nav": {
     "planboard": "Planboard",
@@ -582,7 +627,12 @@
     "confirmDeleteHoliday": "People will be expected to work that day.",
     "leaveRequestsTitle": "Leave requests",
     "copyEmployers": "Employers also get leave requests that a supervisor handles",
-    "copyEmployersHint": "Leave requests go to the person's supervisor if they approve leave, otherwise to the employers. With this on, employers get their own copy as well, and can approve or reject it too."
+    "copyEmployersHint": "Leave requests go to the person's supervisor if they approve leave, otherwise to the employers. With this on, employers get their own copy as well, and can approve or reject it too.",
+    "monthLockTitle": "Month lock",
+    "monthLockDay": "Months are complete by",
+    "noMonthLockDay": "No fixed day",
+    "monthLockDayOption": "Day {{day}} of the next month",
+    "monthLockHint": "The mobile app reminds people who still miss days, two days before and on the day itself. It only reminds: you still lock the month yourself."
   },
   "choosePassword": {
     "title": "Choose your own password",
@@ -718,5 +768,36 @@
     "banner": "{{admin}}, you're signed in as {{name}} ({{company}}) for support. Everything you change shows in the company's activity log.",
     "end": "Back to my account",
     "accountLocked": "While signed in as someone else, you can't change their password. Their language changes only for you."
+  },
+  "clients": {
+    "addNew": "Add a client",
+    "edit": "Edit client",
+    "name": "Client name",
+    "externalId": "Accounting code",
+    "externalIdHint": "The client’s code in your accounting or invoicing software.",
+    "create": "Add client",
+    "table": {
+      "name": "Name",
+      "externalId": "Accounting code",
+      "projects": "Projects",
+      "thisMonth": "This month",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "none": "No clients yet. They’re also added when you type a new one on a project."
+  },
+  "activities": {
+    "addNew": "Add an activity",
+    "edit": "Edit activity",
+    "name": "Activity name",
+    "namePlaceholder": "Sales, Support, Permit…",
+    "create": "Add activity",
+    "explainer": "What kind of work hours were, picked when logging them. Next to the hour type: that one says work or leave, this one says what the work was. Without any activities, nobody sees the field.",
+    "table": {
+      "name": "Name",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "none": "No activities yet."
   }
 }

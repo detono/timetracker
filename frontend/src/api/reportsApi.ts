@@ -1,5 +1,5 @@
 import { apiClient, API_BASE_URL, getAuthToken } from "./client";
-import type { HoursBalanceLine, HoursReport, ProjectHoursLine, ReportGrouping } from "../types";
+import type { GroupedHoursLine, HoursBalanceLine, HoursBreakdownCell, HoursReport, ProjectHoursLine, ReportGrouping } from "../types";
 
 /** Hours per person, hour type and period; with a projectId, only the hours on that project. */
 export async function getHoursReport(
@@ -68,6 +68,36 @@ export async function getProjectHours(from: string, to: string, userId?: string)
 /** The hours per project as a CSV file. */
 export async function downloadProjectHoursCsv(from: string, to: string, userId?: string): Promise<void> {
   await downloadCsv("projects/csv", `hours-per-project-${from}-${to}.csv`, { from, to, userId });
+}
+
+const GROUPED_PATHS = { client: "clients", activity: "activities" } as const;
+
+/** Hours per client or per activity in the dates, and a line for the hours without one. */
+export async function getGroupedHours(
+  by: "client" | "activity", from: string, to: string, userId?: string
+): Promise<GroupedHoursLine[]> {
+  const { data } = await apiClient.get<GroupedHoursLine[]>(`/reports/${GROUPED_PATHS[by]}`, { params: { from, to, userId } });
+  return data;
+}
+
+/**
+ * The hours worked per client or activity, split per period (how it changes over time) or per
+ * person (who works on what). Leave isn't counted.
+ */
+export async function getHoursBreakdown(
+  by: "client" | "activity", across: "period" | "person", from: string, to: string, grouping: ReportGrouping, userId?: string
+): Promise<HoursBreakdownCell[]> {
+  const { data } = await apiClient.get<HoursBreakdownCell[]>("/reports/breakdown", {
+    params: { from, to, by, across, grouping, userId }
+  });
+  return data;
+}
+
+/** The hours per client or per activity as a CSV file. */
+export async function downloadGroupedHoursCsv(
+  by: "client" | "activity", from: string, to: string, userId?: string
+): Promise<void> {
+  await downloadCsv(`${GROUPED_PATHS[by]}/csv`, `hours-per-${by}-${from}-${to}.csv`, { from, to, userId });
 }
 
 async function downloadCsv(

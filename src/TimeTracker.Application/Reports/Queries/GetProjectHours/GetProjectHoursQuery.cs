@@ -4,8 +4,9 @@ using TimeTracker.Application.Common.Models;
 namespace TimeTracker.Application.Reports.Queries.GetProjectHours;
 
 /// <summary>
-/// Hours per project in the date range, for the people the caller may see (an employer sees
-/// everyone, others themself and their team). Hours without a project get their own line.
+/// Hours worked per project in the date range, for the people the caller may see (an employer
+/// sees everyone, others themself and their team). Hours without a project get their own line;
+/// leave isn't counted (see <see cref="WorkedHours"/>).
 /// </summary>
 public record GetProjectHoursQuery(DateOnly From, DateOnly To, Guid? UserId = null)
     : IRequest<Result<IReadOnlyList<ProjectHoursLineDto>>>;

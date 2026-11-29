@@ -22,6 +22,14 @@ public class LockedMonthsController : ApiControllerBase
     }
 
     /// <summary>Locks a month that has started. Locking an already locked month changes nothing.</summary>
+    /// <summary>The month that locks next by the company's lock day, and the caller's own missing days in it.</summary>
+    [HttpGet("next")]
+    public async Task<ActionResult<MonthLockInfoDto>> GetNext([FromQuery] DateOnly? today, CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new GetNextMonthLockQuery(today), cancellationToken);
+        return HandleResult(result);
+    }
+
     [HttpPut("{year:int}/{month:int}")]
     [Authorize(Roles = "Employer")]
     public async Task<ActionResult<LockedMonthDto>> Lock(int year, int month, CancellationToken cancellationToken)

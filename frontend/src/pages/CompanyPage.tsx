@@ -105,6 +105,9 @@ export function CompanyPage() {
   );
 }
 
+/** Every month has this day. */
+const MAX_MONTH_LOCK_DAY = 28;
+
 function CompanyDetailsForm({ company, onSaved }: { company: Company; onSaved: (company: Company) => void }) {
   const { t, i18n } = useTranslation();
   const { updateTenantName } = useAuth();
@@ -139,6 +142,8 @@ function CompanyDetailsForm({ company, onSaved }: { company: Company; onSaved: (
         city: form.city?.trim() || null,
         countryCode: form.countryCode || null,
         copyEmployersOnLeaveRequests: form.copyEmployersOnLeaveRequests ?? false,
+        // Left out means unchanged, so "none" is 0.
+        monthLockDay: form.monthLockDay ?? 0,
         region: form.region?.trim().toUpperCase() || null
       });
       setForm(updated);
@@ -216,6 +221,25 @@ function CompanyDetailsForm({ company, onSaved }: { company: Company; onSaved: (
         <span>{t('company.copyEmployers')}</span>
       </label>
       <p className="form__hint">{t('company.copyEmployersHint')}</p>
+
+      <h3>{t('company.monthLockTitle')}</h3>
+      <div className="form__row">
+        <label className="form__field">
+          <span>{t('company.monthLockDay')}</span>
+          <select
+            value={form.monthLockDay ?? ""}
+            onChange={(e) => update("monthLockDay", e.target.value ? Number(e.target.value) : null)}
+          >
+            <option value="">{t('company.noMonthLockDay')}</option>
+            {Array.from({ length: MAX_MONTH_LOCK_DAY }, (_, i) => i + 1).map((day) => (
+              <option key={day} value={day}>
+                {t('company.monthLockDayOption', { day })}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="form__hint">{t('company.monthLockHint')}</p>
 
       {error && <p className="form__error">{error}</p>}
       {saved && <p className="form__success">{t('company.saved')}</p>}

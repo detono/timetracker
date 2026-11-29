@@ -16,6 +16,7 @@ public class GetTimeEntriesQueryHandlerTests {
     private readonly Mock<IHourTypeRepository> _hourTypeRepository = new();
 
     private readonly Mock<IProjectRepository> _projectRepository = new();
+    private readonly Mock<IActivityRepository> _activityRepository = new();
 
     private readonly HourType _workType = HourType.Create(
         new Dictionary<string, string> { { "en", "Work" } }, "#932e4a", true
@@ -27,6 +28,8 @@ public class GetTimeEntriesQueryHandlerTests {
         _unitOfWork.SetupGet(u => u.HourTypes).Returns(_hourTypeRepository.Object);
         
         _unitOfWork.SetupGet(u => u.Projects).Returns(_projectRepository.Object);
+        _unitOfWork.SetupGet(u => u.Activities).Returns(_activityRepository.Object);
+        _activityRepository.Setup(r => r.GetAllAsync(true, It.IsAny<CancellationToken>())).ReturnsAsync(new List<Activity>());
 
         _hourTypeRepository
             .Setup(r => r.GetAllAsync(true, It.IsAny<CancellationToken>()))

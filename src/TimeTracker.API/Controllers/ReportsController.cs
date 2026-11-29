@@ -6,6 +6,8 @@ using TimeTracker.API.Authorization;
 using TimeTracker.Application.Reports.Dtos;
 using TimeTracker.Application.Reports.Queries.GetHoursBalance;
 using TimeTracker.Application.Reports.Queries.GetHoursReport;
+using TimeTracker.Application.Reports.Queries.GetGroupedHours;
+using TimeTracker.Application.Reports.Queries.GetHoursBreakdown;
 using TimeTracker.Application.Reports.Queries.GetProjectHours;
 using TimeTracker.Application.Reports.Queries.GetTimeEntriesExport;
 
@@ -128,7 +130,7 @@ public class ReportsController : ApiControllerBase
         }
 
         var csv = new StringBuilder();
-        csv.AppendLine("Employee,Date,Start,End,BreakMinutes,Hours,HourType,Project,Location,Notes,RecordedAtUtc,LastChangedAtUtc");
+        csv.AppendLine("Employee,Date,Start,End,BreakMinutes,Hours,HourType,Project,Location,Notes,RecordedAtUtc,LastChangedAtUtc,Activity,Client");
         foreach (var line in result.Value)
         {
             csv.AppendLine(string.Join(',',
@@ -143,7 +145,10 @@ public class ReportsController : ApiControllerBase
                 Escape(line.Location ?? ""),
                 Escape(line.Notes ?? ""),
                 UtcStamp(line.RecordedAtUtc),
-                line.LastChangedAtUtc is { } changed ? UtcStamp(changed) : ""));
+                line.LastChangedAtUtc is { } changed ? UtcStamp(changed) : "",
+                // Added last, so scripts that read the columns by position keep working.
+                Escape(line.ActivityName ?? ""),
+                Escape(line.ClientName ?? "")));
         }
 
         var bytes = Encoding.UTF8.GetBytes(csv.ToString());
@@ -189,6 +194,89 @@ public class ReportsController : ApiControllerBase
 
         var bytes = Encoding.UTF8.GetBytes(csv.ToString());
         return File(bytes, "text/csv", $"hours-per-project-{from:yyyyMMdd}-{to:yyyyMMdd}.csv");
+    }
+
+    /// <summary>Hours per client in the range; hours without a client get a line without one.</summary>
+    [HttpGet("clients")]
+    public async Task<ActionResult<IReadOnlyList<GroupedHoursLineDto>>> GetClientHours(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        [FromQuery] Guid? userId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return HandleResult(await Mediator.Send(new GetGroupedHoursQuery(from, to, HoursGrouping.Client, userId), cancellationToken));
+    }
+
+    /// <summary>Same as <see cref="GetClientHours"/>, as a CSV file.</summary>
+    [HttpGet("clients/csv")]
+    public Task<IActionResult> GetClientHoursCsv(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        [FromQuery] Guid? userId = null,
+        CancellationToken cancellationToken = default) =>
+        GroupedHoursCsvAsync(HoursGrouping.Client, "Client", "hours-per-client", from, to, userId, cancellationToken);
+
+    /// <summary>Hours per activity in the range; hours without an activity get a line without one.</summary>
+    [HttpGet("activities")]
+    public async Task<ActionResult<IReadOnlyList<GroupedHoursLineDto>>> GetActivityHours(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        [FromQuery] Guid? userId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return HandleResult(await Mediator.Send(new GetGroupedHoursQuery(from, to, HoursGrouping.Activity, userId), cancellationToken));
+    }
+
+    /// <summary>Same as <see cref="GetActivityHours"/>, as a CSV file.</summary>
+    [HttpGet("activities/csv")]
+    public Task<IActionResult> GetActivityHoursCsv(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        [FromQuery] Guid? userId = null,
+        CancellationToken cancellationToken = default) =>
+        GroupedHoursCsvAsync(HoursGrouping.Activity, "Activity", "hours-per-activity", from, to, userId, cancellationToken);
+
+    /// <summary>
+    /// The hours worked per client or activity, split per period (across=Period, by the
+    /// grouping) or per person (across=Person). Leave isn't counted.
+    /// </summary>
+    [HttpGet("breakdown")]
+    public async Task<ActionResult<IReadOnlyList<HoursBreakdownCellDto>>> GetHoursBreakdown(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        [FromQuery] HoursGrouping by,
+        [FromQuery] HoursAcross across,
+        [FromQuery] ReportGrouping grouping = ReportGrouping.Week,
+        [FromQuery] Guid? userId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return HandleResult(await Mediator.Send(new GetHoursBreakdownQuery(from, to, by, across, grouping, userId), cancellationToken));
+    }
+
+    private async Task<IActionResult> GroupedHoursCsvAsync(
+        HoursGrouping by, string column, string fileName, DateOnly from, DateOnly to, Guid? userId,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new GetGroupedHoursQuery(from, to, by, userId), cancellationToken);
+        if (!result.Succeeded || result.Value is null)
+        {
+            return HandleResult(result).Result!;
+        }
+
+        var csv = new StringBuilder();
+        csv.AppendLine($"{column},Projects,BillableHours,Hours,Entries");
+        foreach (var line in result.Value)
+        {
+            csv.AppendLine(string.Join(',',
+                Escape(line.Name ?? ""),
+                line.ProjectCount,
+                line.BillableHours.ToString(CultureInfo.InvariantCulture),
+                line.TotalHours.ToString(CultureInfo.InvariantCulture),
+                line.EntryCount));
+        }
+
+        var bytes = Encoding.UTF8.GetBytes(csv.ToString());
+        return File(bytes, "text/csv", $"{fileName}-{from:yyyyMMdd}-{to:yyyyMMdd}.csv");
     }
 
     private static string UtcStamp(DateTime value) =>

@@ -3,15 +3,20 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { format, startOfMonth } from "date-fns";
 import {
+  downloadGroupedHoursCsv,
   downloadHoursBalanceCsv,
   downloadHoursReportCsv,
   downloadProjectHoursCsv,
   downloadTimeEntriesCsv,
+  getGroupedHours,
   getHoursBalance,
+  getHoursBreakdown,
   getHoursReport,
   getProjectHours
 } from "../api/reportsApi";
 import { projectsApi } from "../api/projectsApi";
+import { activitiesApi } from "../api/activitiesApi";
+import { HoursPerToggle } from "../components/HoursPerToggle";
 import { extractErrorMessage } from "../api/client";
 import { getLockedMonths, lockMonth, unlockMonth } from "../api/lockedMonthsApi";
 import { getLeaveBalances } from "../api/leaveApi";
@@ -21,7 +26,10 @@ import { monthKey } from "../utils/lockedMonths";
 import { formatDayLabel } from "../utils/dateRange";
 import { HourTypeBadge } from "../components/HourTypeBadge";
 import { useConfirm } from "../components/ConfirmDialog";
-import type { HoursBalanceLine, HoursReport, LeaveBalance, LockedMonth, Project, ProjectHoursLine, ReportGrouping } from "../types";
+import type {
+  GroupedHoursLine, HoursBalanceLine, HoursBreakdownCell, HoursPer, HoursPerView, HoursReport, LeaveBalance, LockedMonth, Project,
+  ProjectHoursLine, ReportGrouping, ReportSplits
+} from "../types";
 import { hoursToHm } from "../utils/dateRange";
 import { signedHm } from "../utils/hoursOverview";
 
@@ -44,6 +52,8 @@ function readStoredTab(): ReportsTab | null {
   }
 }
 
+const HOURS_PER: readonly HoursPer[] = ["project", "client", "activity"];
+
 function storeTab(tab: ReportsTab) {
   try {
     localStorage.setItem(TAB_STORAGE_KEY, tab);
@@ -61,9 +71,17 @@ export function ReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get("tab");
   const tab: ReportsTab = isTab(requested) ? requested : readStoredTab() ?? "charts";
+  // Changes one setting in the address and keeps the others.
+  const setParam = (key: string, value: string | null) =>
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+      return next;
+    }, { replace: true });
   const selectTab = (id: ReportsTab) => {
     storeTab(id);
-    setSearchParams(id === "charts" ? {} : { tab: id }, { replace: true });
+    setParam("tab", id === "charts" ? null : id);
   };
 
   function onTabKeyDown(e: React.KeyboardEvent) {
@@ -81,6 +99,13 @@ export function ReportsPage() {
   const [report, setReport] = useState<HoursReport | null>(null);
   const [balance, setBalance] = useState<HoursBalanceLine[]>([]);
   const [projectHours, setProjectHours] = useState<ProjectHoursLine[]>([]);
+  const [clientHours, setClientHours] = useState<GroupedHoursLine[]>([]);
+  const [activityHours, setActivityHours] = useState<GroupedHoursLine[]>([]);
+  const [hasActivities, setHasActivities] = useState(false);
+  /** Only for the charts: per period and per person. */
+  const [breakdowns, setBreakdowns] = useState<Pick<ReportSplits, "activityPeriods" | "clientPeriods" | "activityPeople">>({
+    activityPeriods: [], clientPeriods: [], activityPeople: []
+  });
   /** Leave of the year the dates end in; null when it couldn't be loaded (the charts then leave it out). */
   const [leave, setLeave] = useState<LeaveBalance[] | null>(null);
   const [leaveYear, setLeaveYear] = useState(new Date().getFullYear());
@@ -93,7 +118,24 @@ export function ReportsPage() {
   useEffect(() => {
     // Only for the project filter: without it the reports still work.
     projectsApi.getAll(true).then(setProjects).catch(() => setProjects([]));
+    // Only to offer hours per activity: without it they're per project and client.
+    activitiesApi.getAll(true).then((a) => setHasActivities(a.length > 0)).catch(() => setHasActivities(false));
   }, []);
+
+  // What the hours per project are split by lives in the address too (?by=client). Clients
+  // and activities are only offered when the company has any.
+  const hoursPerOptions = HOURS_PER.filter((option) =>
+    option === "project" || (option === "client" ? projects.some((p) => p.clientId) : hasActivities));
+  const requestedPer = searchParams.get("by") as HoursPer | null;
+  const hoursPer: HoursPer = requestedPer && hoursPerOptions.includes(requestedPer) ? requestedPer : "project";
+  const hoursPerView: HoursPerView = {
+    by: hoursPer,
+    options: hoursPerOptions,
+    onChange: (by) => setParam("by", by === "project" ? null : by),
+    projectLines: projectHours,
+    groupedLines: hoursPer === "client" ? clientHours : hoursPer === "activity" ? activityHours : [],
+    available: projectHours.some((l) => l.projectId !== null) || activityHours.some((l) => l.id !== null)
+  };
 
   const project = projectId || undefined;
 
@@ -102,14 +144,26 @@ export function ReportsPage() {
     setError(null);
     const year = Number(to.slice(0, 4)) || new Date().getFullYear();
     try {
-      const [data, balanceData, projectData, leaveData] = await Promise.all([
+      // Only for the charts: without them the report still works.
+      const breakdown = (by: "client" | "activity", across: "period" | "person") =>
+        getHoursBreakdown(by, across, from, to, grouping).catch((): HoursBreakdownCell[] => []);
+      const [data, balanceData, projectData, leaveData, clientData, activityData, activityPeriods, clientPeriods, activityPeople] = await Promise.all([
         getHoursReport(from, to, grouping, undefined, project),
         // Worked vs. expected is about all of someone's hours, so not per project.
         project ? Promise.resolve([]) : getHoursBalance(from, to, grouping),
         getProjectHours(from, to),
         // Only for the charts: without it the report still works.
-        getLeaveBalances(year).catch(() => null)
+        getLeaveBalances(year).catch(() => null),
+        // All three splits at once, so switching between them is instant and matches the dates that ran.
+        getGroupedHours("client", from, to),
+        getGroupedHours("activity", from, to),
+        breakdown("activity", "period"),
+        breakdown("client", "period"),
+        breakdown("activity", "person")
       ]);
+      setBreakdowns({ activityPeriods, clientPeriods, activityPeople });
+      setClientHours(clientData);
+      setActivityHours(activityData);
       setReport(data);
       setBalance(balanceData);
       setProjectHours(projectData);
@@ -222,7 +276,8 @@ export function ReportsPage() {
 
       <div id="reports-tabpanel" role="tabpanel" aria-labelledby={`reports-tab-${tab}`}>
         {tab === "charts" && report && (
-          <ReportCharts report={report} balance={balance} projectHours={projectHours} leave={leave} leaveYear={leaveYear} />
+          <ReportCharts report={report} balance={balance} leave={leave} leaveYear={leaveYear}
+            splits={{ projectLines: projectHours, clientLines: clientHours, activityLines: activityHours, ...breakdowns }} />
         )}
 
         {tab === "tables" && report && (
@@ -268,10 +323,12 @@ export function ReportsPage() {
               </table>
             </div>
 
-            {projectHours.some((l) => l.projectId !== null) && (
-              <ProjectHoursSection
-                lines={projectHours}
-                onDownload={() => handleDownload(() => downloadProjectHoursCsv(from, to))}
+            {hoursPerView.available && (
+              <HoursPerSection
+                view={hoursPerView}
+                onDownload={() => handleDownload(() => hoursPer === "project"
+                  ? downloadProjectHoursCsv(from, to)
+                  : downloadGroupedHoursCsv(hoursPer, from, to))}
               />
             )}
 
@@ -321,47 +378,90 @@ export function ReportsPage() {
 }
 
 /** Hours per project in the dates, with how many of them are billable. */
-function ProjectHoursSection({ lines, onDownload }: { lines: ProjectHoursLine[]; onDownload: () => void }) {
+/** The hours per project, client or activity as a table, with a switch between them. */
+function HoursPerSection({ view, onDownload }: { view: HoursPerView; onDownload: () => void }) {
   const { t } = useTranslation();
-  const total = lines.reduce((sum, l) => sum + l.totalHours, 0);
-  const billable = lines.filter((l) => l.projectId && l.isBillable).reduce((sum, l) => sum + l.totalHours, 0);
+  const perProject = view.by === "project";
+  const total = perProject
+    ? view.projectLines.reduce((sum, l) => sum + l.totalHours, 0)
+    : view.groupedLines.reduce((sum, l) => sum + l.totalHours, 0);
+  const billable = perProject
+    ? view.projectLines.filter((l) => l.projectId && l.isBillable).reduce((sum, l) => sum + l.totalHours, 0)
+    : view.groupedLines.reduce((sum, l) => sum + l.billableHours, 0);
 
   return (
     <>
       <div className="reports__section-head">
-        <h2 className="reports__section-title">{t('reports.projectsTitle')}</h2>
+        <h2 className="reports__section-title">{t(`reports.perTitle.${view.by}`)}</h2>
+        <HoursPerToggle value={view.by} options={view.options} onChange={view.onChange} />
         <button className="btn btn--ghost btn--sm" onClick={onDownload}>
-          {t('reports.downloadProjectsCsv')}
+          {t(`reports.perDownload.${view.by}`)}
         </button>
       </div>
       <p className="form__hint">
         {t('reports.billableSummary', { billable: hoursToHm(billable), total: hoursToHm(total) })}
       </p>
       <div className="table-scroll">
-        <table className="list-view">
-          <thead>
-            <tr>
-              <th>{t('reports.table.project')}</th>
-              <th>{t('reports.table.client')}</th>
-              <th>{t('reports.table.billable')}</th>
-              <th>{t('reports.table.entries')}</th>
-              <th>{t('reports.table.totalHours')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line) => (
-              <tr key={line.projectId ?? "none"}>
-                <td>{line.projectName ?? <span className="list-view__notes">{t('reports.noProject')}</span>}</td>
-                <td>{line.clientName ?? <span className="list-view__notes">—</span>}</td>
-                <td>{line.projectId ? (line.isBillable ? t('reports.yes') : t('reports.no')) : <span className="list-view__notes">—</span>}</td>
-                <td>{line.entryCount}</td>
-                <td>{hoursToHm(line.totalHours)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {perProject ? <ProjectHoursTable lines={view.projectLines} /> : <GroupedHoursTable by={view.by} lines={view.groupedLines} />}
       </div>
     </>
+  );
+}
+
+function ProjectHoursTable({ lines }: { lines: ProjectHoursLine[] }) {
+  const { t } = useTranslation();
+  return (
+    <table className="list-view">
+      <thead>
+        <tr>
+          <th>{t('reports.table.project')}</th>
+          <th>{t('reports.table.client')}</th>
+          <th>{t('reports.table.billable')}</th>
+          <th>{t('reports.table.entries')}</th>
+          <th>{t('reports.table.totalHours')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((line) => (
+          <tr key={line.projectId ?? "none"}>
+            <td>{line.projectName ?? <span className="list-view__notes">{t('reports.noProject')}</span>}</td>
+            <td>{line.clientName ?? <span className="list-view__notes">—</span>}</td>
+            <td>{line.projectId ? (line.isBillable ? t('reports.yes') : t('reports.no')) : <span className="list-view__notes">—</span>}</td>
+            <td>{line.entryCount}</td>
+            <td>{hoursToHm(line.totalHours)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Per client or activity a yes/no "billable" means nothing, so it shows the billable hours instead. */
+function GroupedHoursTable({ by, lines }: { by: HoursPer; lines: GroupedHoursLine[] }) {
+  const { t } = useTranslation();
+  return (
+    <table className="list-view">
+      <thead>
+        <tr>
+          <th>{t(`reports.per.${by}`)}</th>
+          <th>{t('reports.table.projects')}</th>
+          <th>{t('reports.table.billableHours')}</th>
+          <th>{t('reports.table.entries')}</th>
+          <th>{t('reports.table.totalHours')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((line) => (
+          <tr key={line.id ?? "none"}>
+            <td>{line.name ?? <span className="list-view__notes">{t(`reports.perNone.${by}`)}</span>}</td>
+            <td>{line.projectCount}</td>
+            <td>{hoursToHm(line.billableHours)}</td>
+            <td>{line.entryCount}</td>
+            <td>{hoursToHm(line.totalHours)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

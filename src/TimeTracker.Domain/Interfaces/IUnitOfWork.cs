@@ -9,6 +9,8 @@ public interface IUnitOfWork
     ITimeEntryRepository TimeEntries { get; }
     IHourTypeRepository HourTypes { get; }
     IProjectRepository Projects { get; }
+    IClientRepository Clients { get; }
+    IActivityRepository Activities { get; }
     ITenantRepository Tenants { get; }
     ITenantMailSettingsRepository MailSettings { get; }
     IWorkScheduleRepository WorkSchedules { get; }
@@ -20,6 +22,7 @@ public interface IUnitOfWork
     IAuditEntryRepository AuditEntries { get; }
     IRefreshTokenRepository RefreshTokens { get; }
     IWebhookRepository Webhooks { get; }
+    IUserNotificationRepository Notifications { get; }
     
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -24,6 +24,7 @@ public static class DependencyInjection {
         services.AddScoped<AuditLog.AuditTrail>();
         services.AddScoped<LeaveNotifications>();
         services.AddScoped<Webhooks.WebhookQueue>();
+        services.AddScoped<Notifications.NotificationFeed>();
         services.AddScoped<Webhooks.WebhookDeliveryProcessor>();
         services.AddScoped<LeaveRequests.LeaveRequestMapper>();
         services.AddScoped<HoursOverview.HoursOverviewLoader>();

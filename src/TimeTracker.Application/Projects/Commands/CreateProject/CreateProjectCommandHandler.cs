@@ -21,7 +21,13 @@ public class CreateProjectCommandHandler(
             return Result<Guid>.Failure(members.Error!, members.ErrorType);
         }
 
-        var project = Project.Create(request.Name, request.ClientName, request.BudgetHours, request.IsBillable);
+        var client = await ProjectRules.ResolveClientAsync(
+            unitOfWork, request.ClientId, request.ClientName, currentClientId: null, cancellationToken);
+        if (!client.Succeeded) {
+            return Result<Guid>.Failure(client.Error!, client.ErrorType);
+        }
+
+        var project = Project.Create(request.Name, client.Value, request.BudgetHours, request.IsBillable);
         project.SetMembers(members.Value!);
 
         await unitOfWork.Projects.AddAsync(project, cancellationToken);

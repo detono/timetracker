@@ -32,6 +32,8 @@ public static class DependencyInjection {
         services.AddScoped<IHourTypeRepository, HourTypeRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
+        services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<ITenantMailSettingsRepository, TenantMailSettingsRepository>();
         services.AddScoped<IWorkScheduleRepository, WorkScheduleRepository>();
@@ -43,6 +45,7 @@ public static class DependencyInjection {
         services.AddScoped<IAuditEntryRepository, AuditEntryRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IWebhookRepository, WebhookRepository>();
+        services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
 
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddScoped<ITokenService, TokenService>();

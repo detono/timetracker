@@ -186,10 +186,35 @@ set `PublicHolidays__BaseUrl` to use another instance. The holidays are stored w
 company, so an employer can remove days the company works anyway or add its own days off.
 Nobody is expected to work on them, and leave over them doesn't use up the balance.
 
-### Projects
+### Logging hours
 
-Employers manage projects on the *Projects* page. Besides a name and an optional client, a
-project can have:
+The *Log hours* form proposes the day's first free gap: with nothing logged that's your whole
+working day, with 9:00–10:00 logged it's 10:00 until the end of the day. The break is proposed
+once a day, and only when there's at least an hour of work besides it. *⋯* → *Copy* on an
+entry logs the same hours again, today unless you pick another date; that also works on
+entries in a closed month, since the copy is a new entry.
+
+### Projects, clients and activities
+
+An entry can say three things about the work besides its hour type, all optional:
+
+| | Answers | Example |
+| --- | --- | --- |
+| **Client** | Who is it for? | Acme |
+| **Project** | Which job? | New website, Support contract |
+| **Activity** | What kind of work? | Development, Support, Sales |
+
+The entry picks a project, and the project belongs to a client. The activity is picked
+separately, so the same project can hold development and support hours. Employers manage all
+three on the *Projects* page, under the *Projects*, *Clients* and *Activities* tabs.
+
+- **Clients** come from a list, so the same client isn't spelled four ways; typing a new name
+  on a project adds it. A client can have an accounting code, the client's code in your
+  invoicing software.
+- **Activities** only show up on the *Log hours* form once the company has at least one.
+- Archiving a client or activity keeps it on the entries and projects that have it.
+
+Besides a name and an optional client, a project can have:
 
 - **A budget** in hours. The list shows how much of it is used, e.g. "70% of 120h", in red
   once it goes over. Every hour logged on the project counts, whenever it was logged.

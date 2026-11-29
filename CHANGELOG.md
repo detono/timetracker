@@ -13,6 +13,65 @@ leaves out.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-29
+
+### Added
+
+- **Clients** (*Projects* → *Clients*): a project now picks its client from a list instead of a
+  typed name, so the same client can't end up spelled four ways. Typing a new name on a project
+  adds it. A client can have an accounting code, and the list shows its projects and hours this
+  month. Existing client names were moved over, with spelling variants like "Acme" and
+  "acme " merged into one.
+- **Activities** (*Projects* → *Activities*): what kind of work hours were, like Sales, Support
+  or a permit, picked when logging hours. The hour type says work or leave; the activity says
+  what the work was. Nobody sees the field until the company has activities.
+- **Copy an entry**: *⋯* → *Copy* on an entry opens a new one with the same times, project,
+  activity and notes, for today unless you pick another date. It works on entries in a closed
+  month too, since the copy is a new entry.
+- **More charts in Reports**: rings with the hours per activity and per client, the hours per
+  project (the 8 biggest, the rest together), the hours per activity or client over time, a
+  map of each client split into its projects, and, with more than one person, who works on
+  which activity. A chart only shows when there's something to split by.
+- *Reports* → *Tables* can show the hours per client or per activity instead of per project,
+  with a CSV download for each.
+- **Lock day** (*Company* → *General*): until which day of the next month people can complete a
+  month. The mobile app reminds people who still miss days, two days before and on the day. It
+  only reminds: locking the month stays up to you.
+
+### Changed
+
+- **Logging hours starts in the day's first free gap.** With 9:00–10:00 already logged, the
+  form proposes 10:00 until the end of your working day instead of the whole day again. The
+  break is only proposed once a day, and only when there's at least an hour of work besides it.
+- **The hours per project, client and activity leave out leave.** A day off isn't time spent
+  on a project, so holidays no longer show up as hours without a project. This changes those
+  totals, their CSV downloads and the billable share compared with earlier versions. The hours
+  report and worked vs. expected still count leave as before.
+
+### For developers
+
+- `GET /api/notifications`: what others did in the last 7 days that concerns the caller (leave
+  requested, approved, rejected, cancelled), as far as it still holds. The mobile app looks there
+  about every hour, so there's no push service to set up.
+- `GET /api/locked-months/next`: the month that locks next by the company's lock day, and the
+  caller's missing days. `monthLockDay` in `/api/company` (on `PUT`: 0 for none, left out:
+  unchanged).
+- New: `GET/POST /api/clients`, `PUT /api/clients/{id}`, `PATCH /api/clients/{id}/status`
+  (employers), and the same under `/api/activities` (everyone can list, employers manage).
+- Projects take and return `clientId`. `clientName` still works for older apps: on create and
+  update it picks the client with that name, or adds it; `clientId` wins when both are sent.
+- Time entries take and return `activityId`, and return `activityName`.
+- New reports: `GET /api/reports/clients` and `/api/reports/activities` (each with `/csv`), the
+  same lines as `/api/reports/projects` per client or activity, and
+  `GET /api/reports/breakdown?by=client|activity&across=period|person&grouping=day|week|month`,
+  the hours per client or activity per period or per person.
+- `/api/reports/projects` and its CSV no longer count entries with a leave hour type.
+- *Download all entries (CSV)* gets two columns at the end: `Activity` and `Client`. The
+  existing columns keep their position.
+- Migrations `AddClients` (moves the existing client names into the new table),
+  `AddActivities`, `AddUserNotifications` and `AddMonthLockDay`. `apiVersion` stays at 1:
+  everything is added, nothing removed.
+
 ## [1.4.2] - 2026-11-17
   
 ### Added
@@ -328,7 +387,8 @@ leaves out.
 - First release: logging hours, list and planboard views, reports per day, week and month,
   and the Employee, Supervisor and Employer roles.
 
-[Unreleased]: https://github.com/detono/timetracker/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/detono/timetracker/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/detono/timetracker/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/detono/timetracker/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/detono/timetracker/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/detono/timetracker/compare/v1.3.2...v1.4.0

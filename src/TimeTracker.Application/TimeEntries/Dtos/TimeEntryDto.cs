@@ -17,5 +17,7 @@ public record TimeEntryDto(
     string? ProjectName,
     string? Location,
     double? Latitude,
-    double? Longitude
+    double? Longitude,
+    Guid? ActivityId,
+    string? ActivityName
 );

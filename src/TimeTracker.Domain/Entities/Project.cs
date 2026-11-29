@@ -7,7 +7,8 @@ public class Project : TenantOwnedEntity {
     public const decimal MaxBudgetHours = 100_000;
 
     public string Name { get; private set; }
-    public string? ClientName { get; private set; }
+    /// <summary>The <see cref="Client"/> it's done for, if any. Internal projects have none.</summary>
+    public Guid? ClientId { get; private set; }
     public bool IsActive { get; private set; }
 
     /// <summary>How many hours the project may take in total, if it has a budget.</summary>
@@ -30,22 +31,22 @@ public class Project : TenantOwnedEntity {
         Name = null!;
     }
 
-    private Project(string name, string? clientName, decimal? budgetHours, bool isBillable) {
+    private Project(string name, Guid? clientId, decimal? budgetHours, bool isBillable) {
         Name = name;
         IsActive = true;
-        SetDetails(name, clientName, budgetHours, isBillable);
+        SetDetails(name, clientId, budgetHours, isBillable);
     }
 
-    public static Project Create(string name, string? clientName = null, decimal? budgetHours = null, bool isBillable = false) {
-        return new Project(name, clientName, budgetHours, isBillable);
+    public static Project Create(string name, Guid? clientId = null, decimal? budgetHours = null, bool isBillable = false) {
+        return new Project(name, clientId, budgetHours, isBillable);
     }
 
-    public void Update(string name, string? clientName, decimal? budgetHours = null, bool isBillable = false) {
-        SetDetails(name, clientName, budgetHours, isBillable);
+    public void Update(string name, Guid? clientId, decimal? budgetHours = null, bool isBillable = false) {
+        SetDetails(name, clientId, budgetHours, isBillable);
         MarkUpdated();
     }
 
-    private void SetDetails(string name, string? clientName, decimal? budgetHours, bool isBillable) {
+    private void SetDetails(string name, Guid? clientId, decimal? budgetHours, bool isBillable) {
         if (string.IsNullOrWhiteSpace(name)) {
             throw new DomainException("A project must have a name.");
         }
@@ -54,8 +55,12 @@ public class Project : TenantOwnedEntity {
             throw new DomainException($"A project's budget must be more than 0 and at most {MaxBudgetHours:0} hours.");
         }
 
+        if (clientId == Guid.Empty) {
+            throw new DomainException("A project's client must be a client.");
+        }
+
         Name = name;
-        ClientName = clientName;
+        ClientId = clientId;
         BudgetHours = budgetHours;
         IsBillable = isBillable;
     }

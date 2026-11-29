@@ -1,6 +1,7 @@
 using MediatR;
 using TimeTracker.Application.Common.Interfaces;
 using TimeTracker.Application.Common.Models;
+using TimeTracker.Application.TimeEntries;
 using TimeTracker.Domain.Interfaces;
 
 namespace TimeTracker.Application.Reports.Queries.GetTimeEntriesExport;
@@ -30,8 +31,14 @@ public class GetTimeEntriesExportQueryHandler(
             names.Keys.ToList(), request.From, request.To, cancellationToken);
         var hourTypes = (await unitOfWork.HourTypes.GetAllAsync(includeInactive: true, cancellationToken))
             .ToDictionary(t => t.Id);
-        var projects = (await unitOfWork.Projects.GetAllAsync(includeInactive: true, cancellationToken))
-            .ToDictionary(p => p.Id, p => p.Name);
+        var allProjects = await unitOfWork.Projects.GetAllAsync(includeInactive: true, cancellationToken);
+        var projects = allProjects.ToDictionary(p => p.Id, p => p.Name);
+        var clientNames = (await unitOfWork.Clients.GetAllAsync(includeInactive: true, cancellationToken))
+            .ToDictionary(c => c.Id, c => c.Name);
+        var clientOfProject = allProjects
+            .Where(p => p.ClientId.HasValue)
+            .ToDictionary(p => p.Id, p => clientNames.GetValueOrDefault(p.ClientId!.Value));
+        var activityNames = await EntryActivities.NamesAsync(unitOfWork, cancellationToken);
         var language = (await unitOfWork.Users.GetByIdAsync(currentUser.UserId, cancellationToken))?.Language ?? "en";
 
         IReadOnlyList<TimeEntryExportLineDto> lines = entries
@@ -49,7 +56,9 @@ public class GetTimeEntriesExportQueryHandler(
                 e.Location,
                 e.Notes,
                 e.CreatedAtUtc,
-                e.UpdatedAtUtc))
+                e.UpdatedAtUtc,
+                e.ActivityId is { } activityId ? activityNames.GetValueOrDefault(activityId) : null,
+                e.ProjectId is { } clientProjectId ? clientOfProject.GetValueOrDefault(clientProjectId) : null))
             .OrderBy(l => l.WorkDate).ThenBy(l => l.UserFullName).ThenBy(l => l.StartTime)
             .ToList();
 

@@ -28,4 +28,6 @@ public record TimeEntryExportLineDto(
     string? Location,
     string? Notes,
     DateTime RecordedAtUtc,
-    DateTime? LastChangedAtUtc);
+    DateTime? LastChangedAtUtc,
+    string? ActivityName,
+    string? ClientName);

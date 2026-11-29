@@ -1,8 +1,9 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { HourType, TimeEntry, Project, WorkSchedule } from "../types";
+import type { Activity, HourType, TimeEntry, Project, WorkSchedule } from "../types";
 import { localToday } from "../utils/hoursOverview";
 import { scheduledTimes } from "../utils/workSchedule";
+import { proposeTimes, type LoggedTimes } from "../utils/proposeTimes";
 import { extractErrorMessage } from "../api/client";
 import { isInLockedMonth } from "../utils/lockedMonths";
 import { formatCoordinates, GeolocationError, getCurrentPosition, reverseGeocode } from "../utils/geolocation";
@@ -10,6 +11,8 @@ import { formatCoordinates, GeolocationError, getCurrentPosition, reverseGeocode
 export interface TimeEntryFormValues {
   hourTypeId: string;
   projectId: string; // Added this
+  /** "" for no activity. */
+  activityId: string;
   workDate: string;
   startTime: string;
   endTime: string;
@@ -22,19 +25,29 @@ export interface TimeEntryFormValues {
 
 interface Props {
   initial?: TimeEntry;
+  /** An entry to log again: a new entry with its details and times, today unless you pick a date. */
+  copyOf?: TimeEntry;
   hourTypes: HourType[];
   projects: Project[]; // Added this
+  /** The company's active activities. Without any, the form has no activity field. */
+  activities?: Activity[];
   onSubmit: (values: TimeEntryFormValues) => Promise<void>;
   onCancel?: () => void;
   /** Month keys ("2026-09") that are locked: hours can't be logged there. */
   lockedMonths?: Set<string>;
   /** Your work schedule: new entries start with that day's hours instead of 9 to 5. */
   schedule?: WorkSchedule | null;
+  /** Your hours already logged, so a new entry starts in the first free gap of its day. */
+  loggedEntries?: (LoggedTimes & { workDate: string })[];
 }
 
 const FALLBACK_TIMES = { startTime: "09:00", endTime: "17:00", breakMinutes: 30 };
+// One shared empty list: a new [] on every render would re-run the effect below forever.
+const NOTHING_LOGGED: (LoggedTimes & { workDate: string })[] = [];
 
-export function TimeEntryForm({ initial, hourTypes, projects, onSubmit, onCancel, lockedMonths, schedule }: Props) {
+export function TimeEntryForm({
+  initial, copyOf, hourTypes, projects, activities = [], onSubmit, onCancel, lockedMonths, schedule, loggedEntries = NOTHING_LOGGED
+}: Props) {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language.split('-')[0];
 
@@ -42,34 +55,51 @@ export function TimeEntryForm({ initial, hourTypes, projects, onSubmit, onCancel
 
   // Today in your own time zone (not UTC, which is still "yesterday" just after midnight).
   const today = localToday();
-  const proposed = scheduledTimes(schedule, today) ?? FALLBACK_TIMES;
+  // The first free gap of the day: the workday from the schedule (9 to 5 without one), after what's logged.
+  const propose = (workDate: string) => {
+    const logged = loggedEntries.filter((e) => e.workDate === workDate);
+    const workday = scheduledTimes(schedule, workDate);
+    // On a day off with nothing logged, there's nothing to go by: keep what the form has.
+    if (!workday && logged.length === 0) return null;
+    return proposeTimes(workday ?? FALLBACK_TIMES, logged);
+  };
+  const proposed = propose(today) ?? FALLBACK_TIMES;
+  // A copy only keeps what can still be picked: a project you were taken off, or an archived
+  // activity or hour type, is left for you to choose again.
+  const copied = copyOf && {
+    hourTypeId: hourTypes.some((h) => h.id === copyOf.hourTypeId) ? copyOf.hourTypeId : undefined,
+    projectId: copyOf.projectId && projects.some((p) => p.id === copyOf.projectId) ? copyOf.projectId : "",
+    activityId: copyOf.activityId && activities.some((a) => a.id === copyOf.activityId) ? copyOf.activityId : ""
+  };
+  const source = initial ?? copyOf;
   const [values, setValues] = useState<TimeEntryFormValues>({
-    hourTypeId: initial?.hourTypeId ?? defaultHourType?.id ?? "",
-    projectId: initial?.projectId ?? "", // Added this
+    hourTypeId: initial?.hourTypeId ?? copied?.hourTypeId ?? defaultHourType?.id ?? "",
+    projectId: initial?.projectId ?? copied?.projectId ?? "", // Added this
+    activityId: initial?.activityId ?? copied?.activityId ?? "",
     workDate: initial?.workDate ?? today,
-    startTime: initial?.startTime.slice(0, 5) ?? proposed.startTime,
-    endTime: initial?.endTime.slice(0, 5) ?? proposed.endTime,
-    breakMinutes: initial?.breakMinutes ?? proposed.breakMinutes,
-    notes: initial?.notes ?? "",
-    location: initial?.location ?? "",
-    latitude: initial?.latitude ?? null,
-    longitude: initial?.longitude ?? null
+    startTime: source?.startTime.slice(0, 5) ?? proposed.startTime,
+    endTime: source?.endTime.slice(0, 5) ?? proposed.endTime,
+    breakMinutes: source?.breakMinutes ?? proposed.breakMinutes,
+    notes: source?.notes ?? "",
+    location: source?.location ?? "",
+    latitude: source?.latitude ?? null,
+    longitude: source?.longitude ?? null
   });
-  // A new entry follows the schedule for its date until you change the times yourself;
-  // an existing entry keeps its own times.
-  const timesEdited = useRef(!!initial);
+  // A new entry follows the free time of its date until you change the times yourself;
+  // an existing or copied entry keeps its own times.
+  const timesEdited = useRef(!!initial || !!copyOf);
   const followSchedule = (workDate: string) => {
     if (timesEdited.current) return;
-    const times = scheduledTimes(schedule, workDate);
+    const times = propose(workDate);
     if (times) setValues((v) => ({ ...v, ...times }));
   };
 
-  // The schedule may arrive after the form opened.
+  // The schedule and the logged hours may arrive after the form opened.
   useEffect(() => {
     followSchedule(values.workDate);
-    // Only when the schedule itself changes; date changes are handled where they happen.
+    // Only when those change; date changes are handled where they happen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schedule]);
+  }, [schedule, loggedEntries]);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -147,6 +177,27 @@ export function TimeEntryForm({ initial, hourTypes, projects, onSubmit, onCancel
             ))}
           </select>
         </label>
+
+        {(activities.length > 0 || initial?.activityId) && (
+          <label className="form__field">
+            <span>{t('timeEntryForm.activity')}</span>
+            <select
+              value={values.activityId}
+              onChange={(e) => setValues({ ...values, activityId: e.target.value })}
+            >
+              <option value="">{t('timeEntryForm.noActivity')}</option>
+              {/* Keep an entry's activity when it's been archived since. */}
+              {initial?.activityId && !activities.some((a) => a.id === initial.activityId) && (
+                <option value={initial.activityId}>{initial.activityName ?? "—"}</option>
+              )}
+              {activities.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="form__field">
           <span>{t('timeEntryForm.date')}</span>

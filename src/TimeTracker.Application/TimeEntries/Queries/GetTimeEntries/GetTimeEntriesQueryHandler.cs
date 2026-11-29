@@ -42,6 +42,7 @@ public class GetTimeEntriesQueryHandler(
 
         var projects = (await unitOfWork.Projects.GetAllAsync(includeInactive: true, cancellationToken))
             .ToDictionary(p => p.Id);
+        var activityNames = await EntryActivities.NamesAsync(unitOfWork, cancellationToken);
         
         var dtos = entries
             .OrderBy(e => e.WorkDate).ThenBy(e => e.StartTime)
@@ -70,7 +71,9 @@ public class GetTimeEntriesQueryHandler(
                     project?.Name,
                     e.Location,
                     e.Latitude,
-                    e.Longitude
+                    e.Longitude,
+                    e.ActivityId,
+                    e.ActivityId is { } activityId ? activityNames.GetValueOrDefault(activityId) : null
                 );
             })
             .ToList();

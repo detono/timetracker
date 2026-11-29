@@ -1,5 +1,6 @@
 namespace TimeTracker.Application.Projects.Dtos;
 
+/// <param name="ClientName">The client's name, kept next to <paramref name="ClientId"/> for older apps.</param>
 /// <param name="MemberIds">
 /// Who may log hours on it; empty means everyone. Only filled in for employers.
 /// </param>
@@ -7,6 +8,7 @@ namespace TimeTracker.Application.Projects.Dtos;
 public record ProjectDto(
     Guid Id,
     string Name,
+    Guid? ClientId,
     string? ClientName,
     bool IsActive,
     double TotalHoursLifetime,

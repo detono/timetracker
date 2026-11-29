@@ -30,6 +30,9 @@ public class UpdateCompanyCommandHandler(
         if (request.CopyEmployersOnLeaveRequests is { } copy) {
             tenant.SetCopyEmployersOnLeaveRequests(copy);
         }
+        if (request.MonthLockDay is { } day) {
+            tenant.SetMonthLockDay(day == 0 ? null : day);
+        }
         unitOfWork.Tenants.Update(tenant);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

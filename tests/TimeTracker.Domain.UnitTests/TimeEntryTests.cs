@@ -123,4 +123,33 @@ public class TimeEntryTests
 
         act.Should().Throw<DomainException>();
     }
+
+    [Fact]
+    public void Activity_IsOptional_AndCanBeChangedOrCleared()
+    {
+        var activityId = Guid.NewGuid();
+        var entry = TimeEntry.Create(
+            Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 1, 5), new TimeOnly(9, 0), new TimeOnly(17, 0),
+            activityId: activityId);
+        entry.ActivityId.Should().Be(activityId);
+
+        entry.SetActivity(null);
+        entry.ActivityId.Should().BeNull();
+
+        TimeEntry.Create(Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 1, 5), new TimeOnly(9, 0), new TimeOnly(17, 0))
+            .ActivityId.Should().BeNull();
+    }
+
+    [Fact]
+    public void Activity_MustBeARealId()
+    {
+        var create = () => TimeEntry.Create(
+            Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 1, 5), new TimeOnly(9, 0), new TimeOnly(17, 0),
+            activityId: Guid.Empty);
+        create.Should().Throw<DomainException>();
+
+        var entry = TimeEntry.Create(Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 1, 5), new TimeOnly(9, 0), new TimeOnly(17, 0));
+        var set = () => entry.SetActivity(Guid.Empty);
+        set.Should().Throw<DomainException>();
+    }
 }

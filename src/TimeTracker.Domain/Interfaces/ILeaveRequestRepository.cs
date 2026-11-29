@@ -6,6 +6,8 @@ namespace TimeTracker.Domain.Interfaces;
 public interface ILeaveRequestRepository {
     Task<LeaveRequest?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<LeaveRequest>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
     /// <summary>Requests of the given users (all users when null), newest first.</summary>
     Task<IReadOnlyList<LeaveRequest>> GetAsync(
         IReadOnlyCollection<Guid>? userIds,

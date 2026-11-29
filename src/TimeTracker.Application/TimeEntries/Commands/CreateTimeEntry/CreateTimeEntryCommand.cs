@@ -20,4 +20,5 @@ public record CreateTimeEntryCommand(
     string? Notes,
     string? Location = null,
     double? Latitude = null,
-    double? Longitude = null) : IRequest<Result<TimeEntryDto>>;
+    double? Longitude = null,
+    Guid? ActivityId = null) : IRequest<Result<TimeEntryDto>>;

@@ -21,6 +21,8 @@ public class ApplicationDbContext(
     public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
     public DbSet<HourType> HourTypes => Set<HourType>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<Client> Clients => Set<Client>();
+    public DbSet<Activity> Activities => Set<Activity>();
     public DbSet<TenantMailSettings> MailSettings => Set<TenantMailSettings>();
     public DbSet<WorkSchedule> WorkSchedules => Set<WorkSchedule>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
@@ -32,6 +34,7 @@ public class ApplicationDbContext(
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Webhook> Webhooks => Set<Webhook>();
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+    public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
 
     /// <summary>
     /// The ASP.NET Core Data Protection key ring (used to encrypt mail secrets), kept in the
@@ -47,6 +50,8 @@ public class ApplicationDbContext(
 
         ConfigureTenantOwned<HourType>(modelBuilder);
         ConfigureTenantOwned<Project>(modelBuilder);
+        ConfigureTenantOwned<Client>(modelBuilder);
+        ConfigureTenantOwned<Activity>(modelBuilder);
         ConfigureTenantOwned<TimeEntry>(modelBuilder);
         ConfigureTenantOwned<TenantMailSettings>(modelBuilder);
         ConfigureTenantOwned<WorkSchedule>(modelBuilder);
@@ -58,6 +63,7 @@ public class ApplicationDbContext(
         ConfigureTenantOwned<AuditEntry>(modelBuilder);
         ConfigureTenantOwned<Webhook>(modelBuilder);
         ConfigureTenantOwned<WebhookDelivery>(modelBuilder);
+        ConfigureTenantOwned<UserNotification>(modelBuilder);
 
         // Platform admins (TenantId null) only match each other here, never tenant users.
         modelBuilder.Entity<User>().HasQueryFilter(u => u.TenantId == CurrentTenantId);

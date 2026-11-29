@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { getHoursBalance, getHoursReport } from "../../api/reportsApi";
+import { downloadGroupedHoursCsv, getHoursBalance, getHoursReport } from "../../api/reportsApi";
+import { activitiesApi } from "../../api/activitiesApi";
 import "../../i18n";
 import { ReportsPage } from "../ReportsPage";
 
@@ -51,7 +52,23 @@ vi.mock("../../api/reportsApi", () => ({
   downloadHoursReportCsv: vi.fn(),
   downloadHoursBalanceCsv: vi.fn(),
   downloadTimeEntriesCsv: vi.fn(),
-  downloadProjectHoursCsv: vi.fn()
+  downloadProjectHoursCsv: vi.fn(),
+  // Adds up to the same 9.5h as the hours per project.
+  getGroupedHours: vi.fn((by: string) => Promise.resolve(by === "client"
+    ? [
+        { id: "c1", name: "Acme", projectCount: 1, billableHours: 6, totalHours: 6, entryCount: 2 },
+        { id: null, name: null, projectCount: 1, billableHours: 0, totalHours: 3.5, entryCount: 2 }
+      ]
+    : [
+        { id: "a1", name: "Sales", projectCount: 2, billableHours: 4, totalHours: 5, entryCount: 2 },
+        { id: null, name: null, projectCount: 1, billableHours: 2, totalHours: 4.5, entryCount: 2 }
+      ])),
+  downloadGroupedHoursCsv: vi.fn(),
+  getHoursBreakdown: vi.fn().mockResolvedValue([])
+}));
+
+vi.mock("../../api/activitiesApi", () => ({
+  activitiesApi: { getAll: vi.fn().mockResolvedValue([{ id: "a1", name: "Sales", isActive: true }]) }
 }));
 
 vi.mock("../../api/leaveApi", () => ({
@@ -63,15 +80,16 @@ vi.mock("../../api/leaveApi", () => ({
 vi.mock("../../api/projectsApi", () => ({
   projectsApi: {
     getAll: vi.fn().mockResolvedValue([
-      { id: "p1", name: "Website", clientName: "Acme", isActive: true, totalHoursLifetime: 6, totalHoursThisMonth: 6,
+      { id: "p1", name: "Website", clientId: "c1", clientName: "Acme", isActive: true, totalHoursLifetime: 6, totalHoursThisMonth: 6,
         budgetHours: null, isBillable: true, memberIds: [], canLog: true }
     ])
   }
 }));
 
-function renderPage(tab?: "tables") {
+function renderPage(tab?: "tables", query = "") {
+  const params = [tab ? `tab=${tab}` : "", query].filter(Boolean).join("&");
   return render(
-    <MemoryRouter initialEntries={[tab ? `/reports?tab=${tab}` : "/reports"]}>
+    <MemoryRouter initialEntries={[params ? `/reports?${params}` : "/reports"]}>
       <ReportsPage />
     </MemoryRouter>
   );
@@ -87,8 +105,8 @@ describe("ReportsPage", () => {
     expect(await screen.findByText("Hours by hour type")).toBeInTheDocument();
     expect(screen.getByText("of 37h 30m scheduled")).toBeInTheDocument();
     expect(screen.getByText("−30h")).toBeInTheDocument();
-    // 6h of 9h 30m on billable projects
-    expect(screen.getByText("63%")).toBeInTheDocument();
+    // 6h of 9h 30m worked on billable projects
+    expect(screen.getByText("Billable").closest(".report-charts__kpi")).toHaveTextContent("63%");
     expect(screen.getByRole("img", { name: "Hours by hour type" })).toBeInTheDocument();
   });
 
@@ -168,5 +186,40 @@ describe("ReportsPage", () => {
     expect(vi.mocked(getHoursReport)).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), "Week", undefined, "p1");
     expect(getHoursBalance).not.toHaveBeenCalled();
     expect(screen.queryByText("Worked vs. expected")).not.toBeInTheDocument();
+  });
+
+  it("splits the hours per client on the tables, and downloads that", async () => {
+    renderPage("tables");
+    await screen.findByRole("heading", { name: "Hours per project" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Client" }));
+
+    expect(await screen.findByRole("heading", { name: "Hours per client" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Client" })).toHaveAttribute("aria-pressed", "true");
+    const acme = screen.getByRole("cell", { name: "Acme" }).closest("tr")!;
+    expect(acme).toHaveTextContent("Acme16h26h");
+    expect(screen.getByRole("cell", { name: "No client" })).toBeInTheDocument();
+    expect(screen.getByText("6h billable of 9h 30m in total.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Download hours per client (CSV)" }));
+    await waitFor(() => expect(downloadGroupedHoursCsv).toHaveBeenCalledWith("client", expect.any(String), expect.any(String)));
+  });
+
+  it("shows the hours per activity and per client on the charts, without a switch", async () => {
+    renderPage();
+
+    expect(await screen.findByRole("heading", { name: "Hours per activity" })).toBeInTheDocument();
+    expect(screen.getByText("Sales")).toBeInTheDocument();
+    expect(screen.getByText("No activity")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Hours per client" })).toBeInTheDocument();
+  });
+
+  it("only offers activities when the company has any", async () => {
+    vi.mocked(activitiesApi.getAll).mockResolvedValueOnce([]);
+    renderPage("tables");
+    await screen.findByRole("heading", { name: "Hours per project" });
+
+    expect(screen.getByRole("button", { name: "Client" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Activity" })).not.toBeInTheDocument();
   });
 });

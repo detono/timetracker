@@ -20,7 +20,6 @@
     "addNew": "Nieuw project toevoegen",
     "editProject": "Project bewerken",
     "name": "Projectnaam",
-    "clientName": "Klantnaam",
     "optional": "Optioneel",
     "createProject": "Project aanmaken",
     "confirmDeactivate": "Weet je zeker dat je het project '{{name}}' wilt archiveren?",
@@ -55,7 +54,14 @@
     "budgetUsed": "{{percent}}% van {{budget}}",
     "allTime": "Altijd",
     "noHoursYet": "Nog geen uren geregistreerd.",
-    "total": "Totaal"
+    "total": "Totaal",
+    "client": "Klant",
+    "createClient": "Klant “{{name}}” toevoegen",
+    "tabs": {
+      "projects": "Projecten",
+      "clients": "Klanten",
+      "activities": "Activiteiten"
+    }
   },
   "timeEntryForm": {
     "errorSave": "Kon deze registratie niet opslaan.",
@@ -80,7 +86,9 @@
       "denied": "Toegang tot je locatie werd geweigerd. Je kunt dit toestaan in de site-instellingen van je browser.",
       "unavailable": "Kon je locatie niet bepalen.",
       "timeout": "Het bepalen van je locatie duurde te lang. Probeer opnieuw."
-    }
+    },
+    "activity": "Activiteit",
+    "noActivity": "Geen activiteit"
   },
   "planBoard": {
     "emptyState": "Nog geen uren geregistreerd voor deze periode.",
@@ -101,7 +109,8 @@
     "notes": "Opmerkingen",
     "actions": "Acties",
     "minutes": "min",
-    "location": "Locatie"
+    "location": "Locatie",
+    "copy": "Kopiëren"
   },
   "employees": {
     "title": "Medewerkers beheren",
@@ -154,7 +163,8 @@
     "editEntry": "Registratie bewerken",
     "logNewHours": "Nieuwe uren registreren",
     "confirmDeleteTitle": "Deze urenregistratie verwijderen?",
-    "confirmDelete": "Dit kan niet ongedaan worden gemaakt."
+    "confirmDelete": "Dit kan niet ongedaan worden gemaakt.",
+    "copyEntry": "Deze uren opnieuw registreren"
   },
   "account": {
     "title": "Mijn account",
@@ -246,7 +256,9 @@
       "difference": "Verschil",
       "project": "Project",
       "client": "Klant",
-      "billable": "Factureerbaar"
+      "billable": "Factureerbaar",
+      "projects": "Projecten",
+      "billableHours": "Factureerbare uren"
     },
     "downloadBalanceCsv": "Gewerkt vs. verwacht downloaden (CSV)",
     "downloadEntriesCsv": "Alle registraties downloaden (CSV)",
@@ -254,8 +266,6 @@
     "balanceHint": "Geregistreerde uren tegenover ieders werkrooster, met dezelfde regels als bij Mijn uren: tot gisteren (vandaag zodra het geregistreerd is), zonder feestdagen. Wie geen uren bijhoudt, staat er niet bij.",
     "project": "Project",
     "allProjects": "Alle projecten",
-    "projectsTitle": "Uren per project",
-    "downloadProjectsCsv": "Uren per project downloaden (CSV)",
     "billableSummary": "{{billable}} factureerbaar van {{total}} in totaal.",
     "noProject": "Geen project",
     "yes": "Ja",
@@ -274,7 +284,7 @@
       "even": "op schema",
       "billable": "Factureerbaar",
       "billableHours": "{{hours}} op factureerbare projecten",
-      "billableRing": "Factureerbaar deel van alle uren",
+      "billableRing": "Factureerbaar deel van de gewerkte uren",
       "leaveLeft": "Verlof over in {{year}}",
       "leaveTaken": "Verlof opgenomen in {{year}}",
       "leaveUsedPending": "{{used}} opgenomen, {{pending}} wacht op goedkeuring",
@@ -300,7 +310,42 @@
       "left": "Over",
       "leftHours": "{{hours}} over",
       "over": "te veel",
-      "overAllowance": "{{hours}} boven het saldo"
+      "overAllowance": "{{hours}} boven het saldo",
+      "groupedHint": "Uren op factureerbare projecten in kleur, de rest in grijs.",
+      "workedShort": "gewerkt",
+      "workedShareHint": "Aandeel in de gewerkte uren; verlof telt niet mee.",
+      "otherProjects": "Andere projecten ({{count}})",
+      "trendTitle": {
+        "activity": "Uren per activiteit door de tijd",
+        "client": "Uren per klant door de tijd"
+      },
+      "trendHint": "De gewerkte uren per periode, zonder verlof.",
+      "treemapTitle": "Klanten en projecten",
+      "treemapHint": "Elk blok is een klant, opgedeeld in zijn projecten, zo groot als de gewerkte uren.",
+      "matrixTitle": "Wie werkt aan wat",
+      "matrixHint": "Gewerkte uren per persoon en activiteit.",
+      "total": "Totaal"
+    },
+    "hoursPer": "Uren per",
+    "per": {
+      "project": "Project",
+      "client": "Klant",
+      "activity": "Activiteit"
+    },
+    "perTitle": {
+      "project": "Uren per project",
+      "client": "Uren per klant",
+      "activity": "Uren per activiteit"
+    },
+    "perDownload": {
+      "project": "Uren per project downloaden (CSV)",
+      "client": "Uren per klant downloaden (CSV)",
+      "activity": "Uren per activiteit downloaden (CSV)"
+    },
+    "perNone": {
+      "project": "Geen project",
+      "client": "Geen klant",
+      "activity": "Geen activiteit"
     }
   },
   "team": {
@@ -582,7 +627,12 @@
     "confirmDeleteHoliday": "Dan wordt verwacht dat iedereen die dag werkt.",
     "leaveRequestsTitle": "Verlofaanvragen",
     "copyEmployers": "Werkgevers krijgen ook verlofaanvragen die een leidinggevende behandelt",
-    "copyEmployersHint": "Verlofaanvragen gaan naar de leidinggevende als die verlof goedkeurt, anders naar de werkgevers. Staat dit aan, dan krijgen werkgevers ook zelf een kopie en kunnen ze de aanvraag ook goedkeuren of afwijzen."
+    "copyEmployersHint": "Verlofaanvragen gaan naar de leidinggevende als die verlof goedkeurt, anders naar de werkgevers. Staat dit aan, dan krijgen werkgevers ook zelf een kopie en kunnen ze de aanvraag ook goedkeuren of afwijzen.",
+    "monthLockTitle": "Maand vergrendelen",
+    "monthLockDay": "Een maand is volledig tegen",
+    "noMonthLockDay": "Geen vaste dag",
+    "monthLockDayOption": "Dag {{day}} van de volgende maand",
+    "monthLockHint": "De mobiele app herinnert wie nog dagen mist, twee dagen vooraf en op de dag zelf. Het is enkel een herinnering: je vergrendelt de maand nog altijd zelf."
   },
   "choosePassword": {
     "title": "Kies je eigen wachtwoord",
@@ -718,5 +768,36 @@
     "banner": "{{admin}}, je bent voor ondersteuning aangemeld als {{name}} ({{company}}). Alles wat je wijzigt, verschijnt in het activiteitenlog van het bedrijf.",
     "end": "Terug naar mijn account",
     "accountLocked": "Aangemeld als iemand anders kun je hun wachtwoord niet wijzigen. Hun taal verandert enkel voor jou."
+  },
+  "clients": {
+    "addNew": "Klant toevoegen",
+    "edit": "Klant bewerken",
+    "name": "Klantnaam",
+    "externalId": "Boekhoudcode",
+    "externalIdHint": "De code van de klant in je boekhoud- of facturatiesoftware.",
+    "create": "Klant toevoegen",
+    "table": {
+      "name": "Naam",
+      "externalId": "Boekhoudcode",
+      "projects": "Projecten",
+      "thisMonth": "Deze maand",
+      "status": "Status",
+      "actions": "Acties"
+    },
+    "none": "Nog geen klanten. Ze worden ook toegevoegd als je bij een project een nieuwe intypt."
+  },
+  "activities": {
+    "addNew": "Activiteit toevoegen",
+    "edit": "Activiteit bewerken",
+    "name": "Naam van de activiteit",
+    "namePlaceholder": "Verkoop, Support, Vergunning…",
+    "create": "Activiteit toevoegen",
+    "explainer": "Wat voor werk de uren waren, gekozen bij het registreren. Naast het uurtype: dat zegt werk of verlof, dit zegt wat het werk was. Zonder activiteiten ziet niemand het veld.",
+    "table": {
+      "name": "Naam",
+      "status": "Status",
+      "actions": "Acties"
+    },
+    "none": "Nog geen activiteiten."
   }
 }

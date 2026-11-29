@@ -25,7 +25,13 @@ public class UpdateProjectCommandHandler(
             return Result.Failure(members.Error!, members.ErrorType);
         }
 
-        project.Update(request.Name, request.ClientName, request.BudgetHours, request.IsBillable);
+        var client = await ProjectRules.ResolveClientAsync(
+            unitOfWork, request.ClientId, request.ClientName, project.ClientId, cancellationToken);
+        if (!client.Succeeded) {
+            return Result.Failure(client.Error!, client.ErrorType);
+        }
+
+        project.Update(request.Name, client.Value, request.BudgetHours, request.IsBillable);
         project.SetMembers(members.Value!);
 
         unitOfWork.Projects.Update(project);
