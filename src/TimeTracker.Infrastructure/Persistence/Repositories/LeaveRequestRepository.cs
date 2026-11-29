@@ -9,6 +9,11 @@ public class LeaveRequestRepository(ApplicationDbContext context) : ILeaveReques
     public Task<LeaveRequest?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.LeaveRequests.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<LeaveRequest>> GetByIdsAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default
+    ) =>
+        await context.LeaveRequests.AsNoTracking().Where(r => ids.Contains(r.Id)).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<LeaveRequest>> GetAsync(
         IReadOnlyCollection<Guid>? userIds,
         LeaveRequestStatus? status = null,

@@ -20,7 +20,8 @@ public class UnitOfWork(
     ILockedMonthRepository lockedMonths,
     IAuditEntryRepository auditEntries,
     IRefreshTokenRepository refreshTokens,
-    IWebhookRepository webhooks
+    IWebhookRepository webhooks,
+    IUserNotificationRepository notifications
 ) : IUnitOfWork {
     public IUserRepository Users { get; } = users;
     public ITimeEntryRepository TimeEntries { get; } = timeEntries;
@@ -39,6 +40,7 @@ public class UnitOfWork(
     public IAuditEntryRepository AuditEntries { get; } = auditEntries;
     public IRefreshTokenRepository RefreshTokens { get; } = refreshTokens;
     public IWebhookRepository Webhooks { get; } = webhooks;
+    public IUserNotificationRepository Notifications { get; } = notifications;
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
         context.SaveChangesAsync(cancellationToken);

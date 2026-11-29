@@ -34,6 +34,7 @@ public class ApplicationDbContext(
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Webhook> Webhooks => Set<Webhook>();
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+    public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
 
     /// <summary>
     /// The ASP.NET Core Data Protection key ring (used to encrypt mail secrets), kept in the
@@ -62,6 +63,7 @@ public class ApplicationDbContext(
         ConfigureTenantOwned<AuditEntry>(modelBuilder);
         ConfigureTenantOwned<Webhook>(modelBuilder);
         ConfigureTenantOwned<WebhookDelivery>(modelBuilder);
+        ConfigureTenantOwned<UserNotification>(modelBuilder);
 
         // Platform admins (TenantId null) only match each other here, never tenant users.
         modelBuilder.Entity<User>().HasQueryFilter(u => u.TenantId == CurrentTenantId);

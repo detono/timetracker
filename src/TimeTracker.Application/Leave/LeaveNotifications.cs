@@ -113,7 +113,7 @@ public class LeaveNotifications(IUnitOfWork unitOfWork, IEmailSender emailSender
     /// Who gets a new request: the supervisor (returned too) if they approve leave, plus the
     /// employers when the company wants copies; otherwise the employers.
     /// </summary>
-    private async Task<(IReadOnlyList<User> Recipients, User? Supervisor)> ApproversOfAsync(
+    public async Task<(IReadOnlyList<User> Recipients, User? Supervisor)> ApproversOfAsync(
         User requester, CancellationToken cancellationToken
     ) {
         async Task<List<User>> EmployersAsync() =>

@@ -4,6 +4,7 @@ using TimeTracker.Application.Common.Models;
 using TimeTracker.Application.Leave;
 using TimeTracker.Application.LeaveRequests.Dtos;
 using TimeTracker.Application.LockedMonths;
+using TimeTracker.Application.Notifications;
 using TimeTracker.Application.Webhooks;
 using TimeTracker.Domain.Entities;
 using TimeTracker.Domain.Enums;
@@ -19,7 +20,8 @@ public class ReviewLeaveRequestCommandHandler(
     MonthLocks monthLocks,
     LeaveRequestMapper mapper,
     LeaveNotifications notifications,
-    WebhookQueue webhooks
+    WebhookQueue webhooks,
+    NotificationFeed feed
 ) : IRequestHandler<ReviewLeaveRequestCommand, Result<LeaveRequestDto>> {
     public async Task<Result<LeaveRequestDto>> Handle(ReviewLeaveRequestCommand request, CancellationToken cancellationToken) {
         var leaveRequest = await unitOfWork.LeaveRequests.GetByIdAsync(request.Id, cancellationToken);
@@ -76,6 +78,7 @@ public class ReviewLeaveRequestCommandHandler(
         }
 
         await webhooks.LeaveChangedAsync(leaveRequest, requester, hourType, reviewer, days, cancellationToken);
+        await feed.LeaveChangedAsync(leaveRequest, requester, reviewer.Id, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await notifications.RequestReviewedAsync(
             leaveRequest, requester, reviewer, hourType, cancellationToken);

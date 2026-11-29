@@ -22,6 +22,7 @@ public interface IUnitOfWork
     IAuditEntryRepository AuditEntries { get; }
     IRefreshTokenRepository RefreshTokens { get; }
     IWebhookRepository Webhooks { get; }
+    IUserNotificationRepository Notifications { get; }
     
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
