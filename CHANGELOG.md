@@ -33,6 +33,10 @@ leaves out.
 - *Reports* → *Tables* can show the hours per client or per activity instead of per project,
   with a CSV download for each.
 
+- **Lock day** (*Company* → *General*): until which day of the next month people can complete a
+  month. The mobile app reminds people who still miss days, two days before and on the day. It only reminds:
+  locking the month stays up to you.
+
 ### Changed
 
 - **Logging hours starts in the day's first free gap.** With 9:00–10:00 already logged, the
@@ -45,6 +49,12 @@ leaves out.
 
 ### For developers
 
+- `GET /api/notifications`: what others did in the last 7 days that concerns the caller (leave
+  requested, approved, rejected, cancelled), as far as it still holds. The mobile app looks there
+  about every hour, so there's no push service to set up.
+- `GET /api/locked-months/next`: the month that locks next by the company's lock day, and the
+  caller's missing days. `monthLockDay` in `/api/company` (on `PUT`: 0 for none, left out:
+  unchanged).
 - New: `GET/POST /api/clients`, `PUT /api/clients/{id}`, `PATCH /api/clients/{id}/status`
   (employers), and the same under `/api/activities` (everyone can list, employers manage).
 - Projects take and return `clientId`. `clientName` still works for older apps: on create and

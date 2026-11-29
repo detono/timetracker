@@ -30,6 +30,15 @@ public class Tenant : BaseEntity {
     /// </summary>
     public bool CopyEmployersOnLeaveRequests { get; private set; }
 
+    /// <summary>Every month has this day: later ones would shift in February.</summary>
+    public const int MaxMonthLockDay = 28;
+
+    /// <summary>
+    /// Until which day of the next month people can complete a month. Only used to remind them;
+    /// an employer still locks the month. Null when the company has no such day.
+    /// </summary>
+    public int? MonthLockDay { get; private set; }
+
     private Tenant() {
         // EF Core
     }
@@ -70,6 +79,15 @@ public class Tenant : BaseEntity {
 
     public void SetCopyEmployersOnLeaveRequests(bool copy) {
         CopyEmployersOnLeaveRequests = copy;
+        MarkUpdated();
+    }
+
+    public void SetMonthLockDay(int? day) {
+        if (day is < 1 or > MaxMonthLockDay) {
+            throw new DomainException($"The lock day must be between 1 and {MaxMonthLockDay}.");
+        }
+
+        MonthLockDay = day;
         MarkUpdated();
     }
 
