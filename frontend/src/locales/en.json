@@ -627,7 +627,12 @@
     "confirmDeleteHoliday": "People will be expected to work that day.",
     "leaveRequestsTitle": "Leave requests",
     "copyEmployers": "Employers also get leave requests that a supervisor handles",
-    "copyEmployersHint": "Leave requests go to the person's supervisor if they approve leave, otherwise to the employers. With this on, employers get their own copy as well, and can approve or reject it too."
+    "copyEmployersHint": "Leave requests go to the person's supervisor if they approve leave, otherwise to the employers. With this on, employers get their own copy as well, and can approve or reject it too.",
+    "monthLockTitle": "Month lock",
+    "monthLockDay": "Months are complete by",
+    "noMonthLockDay": "No fixed day",
+    "monthLockDayOption": "Day {{day}} of the next month",
+    "monthLockHint": "The mobile app reminds people who still miss days, two days before and on the day itself. It only reminds: you still lock the month yourself."
   },
   "choosePassword": {
     "title": "Choose your own password",

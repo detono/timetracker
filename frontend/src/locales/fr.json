@@ -627,7 +627,12 @@
     "confirmDeleteHoliday": "Tout le monde sera alors censé travailler ce jour-là.",
     "leaveRequestsTitle": "Demandes de congé",
     "copyEmployers": "Les employeurs reçoivent aussi les demandes de congé gérées par un responsable",
-    "copyEmployersHint": "Les demandes de congé vont au responsable de la personne s'il approuve les congés, sinon aux employeurs. Si c'est activé, les employeurs en reçoivent aussi une copie et peuvent aussi l'approuver ou la refuser."
+    "copyEmployersHint": "Les demandes de congé vont au responsable de la personne s'il approuve les congés, sinon aux employeurs. Si c'est activé, les employeurs en reçoivent aussi une copie et peuvent aussi l'approuver ou la refuser.",
+    "monthLockTitle": "Verrouillage du mois",
+    "monthLockDay": "Un mois doit être complet pour",
+    "noMonthLockDay": "Pas de jour fixe",
+    "monthLockDayOption": "Le jour {{day}} du mois suivant",
+    "monthLockHint": "L'app mobile le rappelle, deux jours avant et le jour même, à ceux à qui il manque des jours. Ce n'est qu'un rappel : vous verrouillez toujours le mois vous-même."
   },
   "choosePassword": {
     "title": "Choisissez votre propre mot de passe",

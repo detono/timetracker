@@ -410,6 +410,8 @@ export interface Company {
   region: string | null;
   /** Employers also get an email about leave requests a supervisor handles. */
   copyEmployersOnLeaveRequests?: boolean;
+  /** Until which day (1-28) of the next month people can complete a month; null for none. Saving takes 0 for none. */
+  monthLockDay?: number | null;
 }
 
 export interface PublicHoliday {

@@ -627,7 +627,12 @@
     "confirmDeleteHoliday": "Dan wordt verwacht dat iedereen die dag werkt.",
     "leaveRequestsTitle": "Verlofaanvragen",
     "copyEmployers": "Werkgevers krijgen ook verlofaanvragen die een leidinggevende behandelt",
-    "copyEmployersHint": "Verlofaanvragen gaan naar de leidinggevende als die verlof goedkeurt, anders naar de werkgevers. Staat dit aan, dan krijgen werkgevers ook zelf een kopie en kunnen ze de aanvraag ook goedkeuren of afwijzen."
+    "copyEmployersHint": "Verlofaanvragen gaan naar de leidinggevende als die verlof goedkeurt, anders naar de werkgevers. Staat dit aan, dan krijgen werkgevers ook zelf een kopie en kunnen ze de aanvraag ook goedkeuren of afwijzen.",
+    "monthLockTitle": "Maand vergrendelen",
+    "monthLockDay": "Een maand is volledig tegen",
+    "noMonthLockDay": "Geen vaste dag",
+    "monthLockDayOption": "Dag {{day}} van de volgende maand",
+    "monthLockHint": "De mobiele app herinnert wie nog dagen mist, twee dagen vooraf en op de dag zelf. Het is enkel een herinnering: je vergrendelt de maand nog altijd zelf."
   },
   "choosePassword": {
     "title": "Kies je eigen wachtwoord",
