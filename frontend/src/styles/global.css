@@ -1343,6 +1343,15 @@ button {
   cursor: pointer;
 }
 
+/* A day without entries yet that is scheduled: only the schedule. */
+.planboard__scheduled {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.4rem 0.5rem;
+}
+
 .planboard__day:hover,
 .planboard__span:hover {
   background: color-mix(in srgb, var(--line) 45%, transparent);

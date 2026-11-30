@@ -29,6 +29,11 @@ interface Props {
    * the scheduled window and how far they are from it.
    */
   schedules?: Record<string, WorkSchedule>;
+  /**
+   * Names by user id of people who get a row even without entries, if they have a schedule.
+   * Not in a week that is over: they may not have worked here yet.
+   */
+  people?: Record<string, string>;
   /** Hour types booked as leave: days in a row of the same one are drawn as a single bar. */
   leaveHourTypeIds?: ReadonlySet<string>;
 }
@@ -53,6 +58,7 @@ export function PlanBoard({
   isLocked,
   holidays = {},
   schedules = {},
+  people: team = {},
   leaveHourTypeIds = NO_LEAVE
 }: Props) {
   const { t, i18n } = useTranslation();
@@ -68,7 +74,10 @@ export function PlanBoard({
       (scheduleList.length > 0 ? scheduleList.some((s) => scheduledTimes(s, day)) : !isWeekend(day))
   );
 
-  const people = Array.from(new Map(entries.map((e) => [e.userId, e.userFullName])))
+  const today = localToday();
+  const weekIsOver = allDays.every((day) => day < today);
+  const scheduled = weekIsOver ? [] : Object.entries(team).filter(([userId]) => schedules[userId]);
+  const people = Array.from(new Map([...scheduled, ...entries.map((e): [string, string] => [e.userId, e.userFullName])]))
     .sort(([, a], [, b]) => a.localeCompare(b));
   const rows = people.map(([userId, name]) => ({
     userId,
@@ -84,7 +93,6 @@ export function PlanBoard({
 
   const windows = rows.flatMap((r) => r.items.flatMap((i) => (i.kind === "day" && i.window ? [i.window] : [])));
   const range = stripRange(entries, windows);
-  const today = localToday();
   const hasSchedules = rows.some((r) => r.expectedHours !== null);
 
   const hasHolidays = days.some((day) => holidays[day]);
@@ -242,6 +250,7 @@ function Day({
   onClose: () => void;
   list: JSX.Element;
 }) {
+  const { t } = useTranslation();
   const className = [
     "planboard__cell",
     holiday && "planboard__cell--holiday",
@@ -257,13 +266,31 @@ function Day({
     </span>
   );
 
-  if (item.entries.length === 0) {
-    return <div className={className}>{diff && <span className="planboard__day-top">{diff}</span>}</div>;
-  }
-
   const width = range.end - range.start;
   const pos = (h: number) => `${((h - range.start) / width) * 100}%`;
   const size = (from: number, to: number) => `${((to - from) / width) * 100}%`;
+  const windowBar = item.window && (
+    <i className="planboard__window" style={{ left: pos(item.window.start), width: size(item.window.start, item.window.end) }} />
+  );
+
+  if (item.entries.length === 0) {
+    if (item.window && !isPast) {
+      const label = `${t("planBoard.legendSchedule")} ${hm(item.window.start)}–${hm(item.window.end)}`;
+      return (
+        <div className={className}>
+          <div
+            className="planboard__scheduled"
+            role="img"
+            aria-label={`${personName}, ${formatDayLabel(item.date)}, ${label}`}
+            title={label}
+          >
+            <span className="planboard__strip">{windowBar}</span>
+          </div>
+        </div>
+      );
+    }
+    return <div className={className}>{diff && <span className="planboard__day-top">{diff}</span>}</div>;
+  }
 
   return (
     <div className={className}>
@@ -280,9 +307,7 @@ function Day({
           {diff}
         </span>
         <span className="planboard__strip" aria-hidden="true">
-          {item.window && (
-            <i className="planboard__window" style={{ left: pos(item.window.start), width: size(item.window.start, item.window.end) }} />
-          )}
+          {windowBar}
           {item.entries.flatMap((e) =>
             splitAtSchedule(timeToHours(e.startTime), timeToHours(e.endTime), item.window, hasSchedule).map((part) => (
               <i

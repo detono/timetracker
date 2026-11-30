@@ -30,13 +30,22 @@ export function TeamPage() {
   // Schedules of the people whose hours are compared with one, and which hour types are leave:
   // the planboard uses them to show scheduled hours and to draw leave as one bar.
   const [schedules, setSchedules] = useState<Record<string, WorkSchedule>>({});
+  const [people, setPeople] = useState<Record<string, string>>({});
   const [leaveHourTypeIds, setLeaveHourTypeIds] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     let cancelled = false;
     getTeamHoursOverview(localToday())
-      .then((team) => Promise.all(team.map((m) => getWorkSchedule(m.userId))))
-      .then((list) => !cancelled && setSchedules(Object.fromEntries(list.map((s) => [s.userId ?? "", s]))))
-      .catch(() => !cancelled && setSchedules({}));
+      .then(async (team) => {
+        const list = await Promise.all(team.map((m) => getWorkSchedule(m.userId)));
+        if (cancelled) return;
+        setSchedules(Object.fromEntries(list.map((s) => [s.userId ?? "", s])));
+        setPeople(Object.fromEntries(team.map((m) => [m.userId, m.fullName])));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSchedules({});
+        setPeople({});
+      });
     getHourTypes(true)
       .then((types) => !cancelled && setLeaveHourTypeIds(new Set(types.filter((h) => h.isLeave).map((h) => h.id))))
       .catch(() => !cancelled && setLeaveHourTypeIds(new Set()));
@@ -91,6 +100,7 @@ export function TeamPage() {
           entries={entries}
           holidays={holidays}
           schedules={schedules}
+          people={people}
           leaveHourTypeIds={leaveHourTypeIds}
         />
       )}

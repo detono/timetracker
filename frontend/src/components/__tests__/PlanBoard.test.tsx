@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "../../i18n";
 import { PlanBoard } from "../PlanBoard";
@@ -155,6 +155,65 @@ describe("PlanBoard rows", () => {
     );
     expect(container.querySelectorAll(".planboard__span")).toHaveLength(1);
     expect(screen.getByText(/Holiday leave · Mon 9 Nov – Wed 11 Nov/)).toBeInTheDocument();
+  });
+});
+
+describe("PlanBoard people without hours", () => {
+  const people = { u1: "Jonathan Peeters", u2: "Amina Claes" };
+  const schedules = { u1: schedule, u2: { ...schedule, userId: "u2" } };
+  const amina = (day: string) => screen.queryByRole("img", { name: `Amina Claes, ${day}, Schedule 09:00–17:00` });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T12:00:00"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives them a row between the others, by name", () => {
+    const { container } = render(<PlanBoard days={week} entries={[entry]} people={people} schedules={schedules} />);
+    const names = Array.from(container.querySelectorAll(".planboard__name")).map((n) => n.textContent);
+    expect(names).toEqual(["Amina Claes", "Jonathan Peeters"]);
+  });
+
+  it("shows their schedule today and later, not on days that are over", () => {
+    render(<PlanBoard days={week} entries={[entry]} people={people} schedules={schedules} />);
+    expect(amina("Mon 9 Nov")).toBeNull();
+    expect(amina("Tue 10 Nov")).toBeInTheDocument();
+    expect(amina("Fri 13 Nov")).toBeInTheDocument();
+  });
+
+  it("shows no schedule on a holiday", () => {
+    render(
+      <PlanBoard days={week} entries={[]} people={people} schedules={schedules} holidays={{ "2026-11-11": "Wapenstilstand" }} />
+    );
+    expect(amina("Wed 11 Nov")).toBeNull();
+    expect(amina("Thu 12 Nov")).toBeInTheDocument();
+  });
+
+  it("shows the board when nobody has logged anything yet", () => {
+    render(<PlanBoard days={week} entries={[]} people={people} schedules={schedules} />);
+    expect(screen.getByText("Amina Claes")).toBeInTheDocument();
+    expect(screen.queryByText("No hours logged for this period yet.")).toBeNull();
+  });
+
+  it("leaves them out of a week that is over: they may not have worked here yet", () => {
+    vi.setSystemTime(new Date("2026-11-16T12:00:00"));
+    render(<PlanBoard days={week} entries={[entry]} people={people} schedules={schedules} />);
+    expect(screen.getByText("Jonathan Peeters")).toBeInTheDocument();
+    expect(screen.queryByText("Amina Claes")).toBeNull();
+  });
+
+  it("still counts the week on its last day", () => {
+    vi.setSystemTime(new Date("2026-11-15T12:00:00"));
+    render(<PlanBoard days={week} entries={[]} people={people} schedules={schedules} />);
+    expect(screen.getByText("Amina Claes")).toBeInTheDocument();
+  });
+
+  it("leaves out people without a schedule", () => {
+    render(<PlanBoard days={week} entries={[entry]} people={people} schedules={{ u1: schedule }} />);
+    expect(screen.queryByText("Amina Claes")).toBeNull();
   });
 });
 

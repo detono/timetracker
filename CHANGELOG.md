@@ -13,6 +13,13 @@ leaves out.
 
 ## [Unreleased]
 
+### Changed
+
+- The planboard under *All employees* / *Team overview* also shows people who haven't logged
+  anything that week, as long as the week isn't over and their hours are compared with a
+  schedule. Days from today on without hours show the scheduled hours, so you can see who is
+  expected; on your own planboard too.
+
 ## [1.5.0] - 2026-11-29
 
 ### Added
