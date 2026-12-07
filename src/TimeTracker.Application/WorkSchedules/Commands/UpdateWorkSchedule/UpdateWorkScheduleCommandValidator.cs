@@ -16,6 +16,11 @@ public class UpdateWorkScheduleCommandValidator : AbstractValidator<UpdateWorkSc
             day.RuleFor(d => d.BreakMinutes).GreaterThanOrEqualTo(0)
                 .Must((d, breakMinutes) => breakMinutes < (d.EndTime - d.StartTime).TotalMinutes)
                 .WithMessage(d => $"{d.DayOfWeek}: the break must be shorter than the working day.");
+            day.RuleFor(d => d.BreakStartTime)
+                .Must((d, breakStart) => d.BreakMinutes > 0 && breakStart > d.StartTime &&
+                                         breakStart!.Value.ToTimeSpan() + TimeSpan.FromMinutes(d.BreakMinutes) < d.EndTime.ToTimeSpan())
+                .When(d => d.BreakStartTime is not null)
+                .WithMessage(d => $"{d.DayOfWeek}: the break must fall within the working day.");
         });
     }
 }

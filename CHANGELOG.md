@@ -13,12 +13,26 @@ leaves out.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-07
+
+### Added
+
+- **When the break starts** (*Work schedule*): a new, optional column. Filled in, a half day of
+  leave runs up to or from the break: with 8:30-12:15 and 13:00-17:30, a morning off is
+  8:30-12:15 and an afternoon 13:00-17:30, instead of both being half the day's hours. A few
+  hours of leave that cover the break no longer count it. Left empty, nothing changes.
+
 ### Changed
 
 - The planboard under *All employees* / *Team overview* also shows people who haven't logged
   anything that week, as long as the week isn't over and their hours are compared with a
   schedule. Days from today on without hours show the scheduled hours, so you can see who is
   expected; on your own planboard too.
+
+### For developers
+
+- `WorkScheduleDay` in the work-schedule API has an optional `breakStartTime` (`HH:mm`, or null).
+  It must lie inside the working day, with the break ending before the day ends.
 
 ## [1.5.0] - 2026-11-29
 
@@ -394,7 +408,8 @@ leaves out.
 - First release: logging hours, list and planboard views, reports per day, week and month,
   and the Employee, Supervisor and Employer roles.
 
-[Unreleased]: https://github.com/detono/timetracker/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/detono/timetracker/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/detono/timetracker/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/detono/timetracker/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/detono/timetracker/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/detono/timetracker/compare/v1.4.0...v1.4.1

@@ -469,6 +469,8 @@
     "start": "Start",
     "end": "End",
     "breakMinutes": "Break (min)",
+    "breakStart": "Break starts",
+    "breakStartHint": "Optional. When set, a half day of leave ends or starts at the break instead of halfway through the working hours.",
     "dayOff": "Day off",
     "weeklyTotal": "Per week:",
     "saved": "Work schedule saved.",

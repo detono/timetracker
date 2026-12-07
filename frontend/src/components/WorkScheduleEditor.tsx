@@ -12,6 +12,8 @@ interface DayRow {
   startTime: string;
   endTime: string;
   breakMinutes: number;
+  /** HH:mm, or "" when unknown. */
+  breakStartTime: string;
 }
 
 interface Props {
@@ -26,8 +28,11 @@ function toRows(schedule: WorkSchedule): DayRow[] {
   return WEEKDAYS.map((day) => {
     const saved = schedule.days.find((d) => d.dayOfWeek === day);
     return saved
-      ? { dayOfWeek: day, works: true, startTime: toHm(saved.startTime), endTime: toHm(saved.endTime), breakMinutes: saved.breakMinutes }
-      : { dayOfWeek: day, works: false, startTime: "09:00", endTime: "17:00", breakMinutes: 30 };
+      ? {
+          dayOfWeek: day, works: true, startTime: toHm(saved.startTime), endTime: toHm(saved.endTime),
+          breakMinutes: saved.breakMinutes, breakStartTime: saved.breakStartTime ? toHm(saved.breakStartTime) : ""
+        }
+      : { dayOfWeek: day, works: false, startTime: "09:00", endTime: "17:00", breakMinutes: 30, breakStartTime: "" };
   });
 }
 
@@ -73,7 +78,11 @@ export function WorkScheduleEditor({ userId, userName, onClose }: Props) {
     try {
       const days: WorkScheduleDay[] = rows
         .filter((r) => r.works)
-        .map(({ dayOfWeek, startTime, endTime, breakMinutes }) => ({ dayOfWeek, startTime, endTime, breakMinutes }));
+        .map(({ dayOfWeek, startTime, endTime, breakMinutes, breakStartTime }) => ({
+          dayOfWeek, startTime, endTime, breakMinutes,
+          // A break start only means something with a break.
+          breakStartTime: breakStartTime && breakMinutes > 0 ? breakStartTime : null
+        }));
       const updated = await updateWorkSchedule(userId, days);
       setSource(updated.source);
       setSaved(true);
@@ -127,6 +136,7 @@ export function WorkScheduleEditor({ userId, userName, onClose }: Props) {
             <strong>{t('workSchedule.start')}</strong>
             <strong>{t('workSchedule.end')}</strong>
             <strong>{t('workSchedule.breakMinutes')}</strong>
+            <strong title={t('workSchedule.breakStartHint')}>{t('workSchedule.breakStart')}</strong>
             <span />
             {rows.map((row, i) => (
               <ScheduleRow key={row.dayOfWeek} row={row} onChange={(change) => update(i, change)} />
@@ -195,11 +205,20 @@ function ScheduleRow({ row, onChange }: { row: DayRow; onChange: (change: Partia
             onChange={(e) => onChange({ breakMinutes: Number(e.target.value) })}
             required
           />
+          <input
+            type="time"
+            aria-label={`${dayLabel} ${t('workSchedule.breakStart')}`}
+            title={t('workSchedule.breakStartHint')}
+            value={row.breakStartTime}
+            onChange={(e) => onChange({ breakStartTime: e.target.value })}
+            disabled={row.breakMinutes <= 0}
+          />
           <span className="list-view__notes">{hoursToHm(scheduleDayHours(row))}</span>
         </>
       ) : (
         <>
           <span className="list-view__notes">{t('workSchedule.dayOff')}</span>
+          <span />
           <span />
           <span />
           <span />

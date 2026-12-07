@@ -23,7 +23,7 @@ public class UpdateWorkScheduleCommandHandler(
         }
 
         var days = request.Days
-            .Select(d => new WorkScheduleDay(d.DayOfWeek, d.StartTime, d.EndTime, d.BreakMinutes))
+            .Select(d => new WorkScheduleDay(d.DayOfWeek, d.StartTime, d.EndTime, d.BreakMinutes, d.BreakStartTime))
             .ToList();
 
         var schedule = request.UserId is { } id

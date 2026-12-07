@@ -1275,6 +1275,9 @@ namespace TimeTracker.Infrastructure.Migrations
                             b1.Property<int>("BreakMinutes")
                                 .HasColumnType("integer");
 
+                            b1.Property<TimeOnly?>("BreakStartTime")
+                                .HasColumnType("time without time zone");
+
                             b1.Property<int>("DayOfWeek")
                                 .HasColumnType("integer");
 

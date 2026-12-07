@@ -280,6 +280,35 @@ public class LeaveFlowTests : IClassFixture<CustomWebApplicationFactory> {
     }
 
     [Fact]
+    public async Task HalfDaysSplitAtTheBreak_WhenTheScheduleSaysWhenItIs() {
+        var tenant = await CreateTenantAsync(_client);
+        var employerToken = await LoginAsync(_client, tenant.EmployerEmail, Password);
+        var (employee, employeeToken) = await CreateEmployeeAsync(employerToken);
+        var paidLeave = await PaidLeaveAsync(employeeToken);
+
+        // 8:30-12:15 and 13:00-17:30.
+        var days = new[] { DayOfWeek.Monday }.Select(d => new {
+            DayOfWeek = d, StartTime = "08:30", EndTime = "17:30", BreakMinutes = 45, BreakStartTime = "12:15"
+        }).ToArray();
+        var schedule = await SendOkAsync<WorkScheduleDto>(HttpMethod.Put, $"/api/work-schedules/{employee.Id}", employerToken, days);
+        schedule.Days.Single().BreakStartTime.Should().Be(new TimeOnly(12, 15));
+
+        var morning = await SendOkAsync<LeaveRequestDto>(HttpMethod.Post, "/api/leave-requests", employeeToken, new {
+            HourTypeId = paidLeave.Id, StartDate = Monday, EndDate = Monday, FirstDayPart = "Morning"
+        });
+        morning.Hours.Should().Be(3.75m);
+        await SendOkAsync<LeaveRequestDto>(HttpMethod.Post, $"/api/leave-requests/{morning.Id}/approve", employerToken);
+
+        var entry = (await GetAsync<List<TimeEntryDto>>($"/api/timeentries?from={Monday}&to={Monday}", employeeToken)).Single();
+        entry.Should().BeEquivalentTo(new { StartTime = new TimeOnly(8, 30), EndTime = new TimeOnly(12, 15), BreakMinutes = 0 });
+
+        // A break that runs past the end of the day is refused.
+        var outside = new[] { new { DayOfWeek = DayOfWeek.Monday, StartTime = "08:30", EndTime = "17:30", BreakMinutes = 45, BreakStartTime = "17:00" } };
+        (await SendAsync(HttpMethod.Put, $"/api/work-schedules/{employee.Id}", employerToken, outside))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task AFewHoursBookExactlyThoseHours_AndCanShareADayWithoutOverlapping() {
         var tenant = await CreateTenantAsync(_client);
         var employerToken = await LoginAsync(_client, tenant.EmployerEmail, Password);

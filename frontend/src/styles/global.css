@@ -1709,7 +1709,7 @@ button.planboard__entry:hover {
 
 .schedule-grid {
   display: grid;
-  grid-template-columns: minmax(7rem, auto) repeat(3, minmax(6rem, 9rem)) auto;
+  grid-template-columns: minmax(7rem, auto) repeat(4, minmax(6rem, 9rem)) auto;
   gap: 0.5rem 0.75rem;
   align-items: center;
   overflow-x: auto;

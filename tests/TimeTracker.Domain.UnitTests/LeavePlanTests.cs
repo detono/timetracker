@@ -86,6 +86,55 @@ public class LeavePlanTests {
             startTime: new TimeOnly(10, 0), endTime: new TimeOnly(12, 0)).Should().BeEmpty();
     }
 
+    // Monday to Friday, 8:30-12:15 and 13:00-17:30: a 45-minute lunch at a known time, 8.25 hours a day.
+    private static readonly WorkSchedule SplitSchedule = WorkSchedule.CreateCompanyDefault(new[] {
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday
+    }.Select(d => new WorkScheduleDay(d, new TimeOnly(8, 30), new TimeOnly(17, 30), 45, new TimeOnly(12, 15))));
+
+    [Fact]
+    public void HalfDays_WithAKnownBreak_SplitAtTheBreak() {
+        var morning = LeavePlan.Plan(SplitSchedule, Wednesday, Wednesday, DayPart.Morning, DayPart.Morning).Single();
+        morning.Should().BeEquivalentTo(new { StartTime = new TimeOnly(8, 30), EndTime = new TimeOnly(12, 15), BreakMinutes = 0, Fraction = 0.5m });
+        morning.Duration.Should().Be(TimeSpan.FromHours(3.75));
+
+        var afternoon = LeavePlan.Plan(SplitSchedule, Wednesday, Wednesday, DayPart.Afternoon, DayPart.Afternoon).Single();
+        afternoon.Should().BeEquivalentTo(new { StartTime = new TimeOnly(13, 0), EndTime = new TimeOnly(17, 30), BreakMinutes = 0, Fraction = 0.5m });
+        afternoon.Duration.Should().Be(TimeSpan.FromHours(4.5));
+    }
+
+    [Fact]
+    public void Range_WithAKnownBreak_AddsUpToTheScheduledHours() {
+        var days = LeavePlan.Plan(SplitSchedule, Wednesday, Friday, DayPart.Afternoon, DayPart.Morning);
+
+        days.Sum(d => d.Duration.TotalHours).Should().Be(4.5 + 8.25 + 3.75);
+        days[1].BreakMinutes.Should().Be(45, "full days keep their break");
+    }
+
+    [Theory]
+    [InlineData(10, 0, 15, 0, 45)] // spans the whole lunch
+    [InlineData(12, 0, 12, 30, 15)] // overlaps the start of lunch
+    [InlineData(12, 45, 14, 0, 15)] // overlaps the end of lunch
+    [InlineData(14, 0, 16, 0, 0)] // after lunch
+    [InlineData(8, 30, 17, 30, 45)] // the whole day
+    public void AFewHours_WithAKnownBreak_LeaveOutTheBreak(int fromHour, int fromMinute, int toHour, int toMinute, int expectedBreak) {
+        var from = new TimeOnly(fromHour, fromMinute);
+        var to = new TimeOnly(toHour, toMinute);
+
+        var day = LeavePlan.Plan(SplitSchedule, Wednesday, Wednesday, DayPart.Hours, DayPart.Hours,
+            startTime: from, endTime: to).Single();
+
+        day.BreakMinutes.Should().Be(expectedBreak);
+        day.Duration.Should().Be(to - from - TimeSpan.FromMinutes(expectedBreak));
+    }
+
+    [Fact]
+    public void AFewHours_WithAKnownBreak_CantBeOnlyTheBreak() {
+        var act = () => LeavePlan.Plan(SplitSchedule, Wednesday, Wednesday, DayPart.Hours, DayPart.Hours,
+            startTime: new TimeOnly(12, 15), endTime: new TimeOnly(13, 0));
+
+        act.Should().Throw<DomainException>();
+    }
+
     [Fact]
     public void AFewHours_NeedASingleDayAndBothTimes_AndOtherPartsNoTimes() {
         var from = new TimeOnly(14, 0);

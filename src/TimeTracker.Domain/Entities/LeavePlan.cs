@@ -9,10 +9,13 @@ public record LeaveDay(DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, int 
 }
 
 /// <summary>
-/// Turns a leave period into the hours taken off each working day. A half day is half of
-/// the scheduled hours, without a break: the morning half starts when the day starts, the
-/// afternoon half ends when the day ends. On a 9:00-17:00 day with 30 minutes' break
-/// (7.5 hours), a morning is 9:00-12:45 and an afternoon 13:15-17:00.
+/// Turns a leave period into the hours taken off each working day. When the schedule says
+/// when the break starts, a half day runs up to or from the break: on 8:30-17:30 with a
+/// 45-minute break at 12:15, a morning is 8:30-12:15 and an afternoon 13:00-17:30. Otherwise
+/// a half day is half of the scheduled hours, without a break: the morning half starts when
+/// the day starts, the afternoon half ends when the day ends. On a 9:00-17:00 day with 30
+/// minutes' break (7.5 hours), a morning is 9:00-12:45 and an afternoon 13:15-17:00. Either
+/// way a half day counts as half a day; only its hours differ.
 /// </summary>
 public static class LeavePlan {
     /// <summary>
@@ -88,6 +91,12 @@ public static class LeavePlan {
             return new LeaveDay(date, hours.StartTime, hours.EndTime, hours.BreakMinutes, 1m);
         }
 
+        if (hours is { BreakStartTime: { } breakStart, BreakEndTime: { } breakEnd }) {
+            return part == DayPart.Morning
+                ? new LeaveDay(date, hours.StartTime, breakStart, 0, 0.5m)
+                : new LeaveDay(date, breakEnd, hours.EndTime, 0, 0.5m);
+        }
+
         var half = TimeSpan.FromTicks(hours.Duration.Ticks / 2);
         return part == DayPart.Morning
             ? new LeaveDay(date, hours.StartTime, hours.StartTime.Add(half), 0, 0.5m)
@@ -95,9 +104,10 @@ public static class LeavePlan {
     }
 
     /// <summary>
-    /// A few hours, inside the working day. They count in full, unless they're longer than the
-    /// day's working time: then the difference is the break, so 9:00-17:00 on a 7.5-hour day
-    /// counts as that day's 7.5 hours.
+    /// A few hours, inside the working day. When the schedule says when the break is, the part
+    /// of it they cover doesn't count: 10:00-15:00 around a 45-minute lunch is 4.25 hours.
+    /// Otherwise they count in full, unless they're longer than the day's working time: then
+    /// the difference is the break, so 9:00-17:00 on a 7.5-hour day counts as that day's 7.5 hours.
     /// </summary>
     private static LeaveDay BookHours(DateOnly date, WorkScheduleDay hours, TimeOnly from, TimeOnly to) {
         if (from < hours.StartTime || to > hours.EndTime) {
@@ -106,9 +116,22 @@ public static class LeavePlan {
         }
 
         var length = to - from;
-        var breakMinutes = Math.Max(0, (int)Math.Ceiling((length - hours.Duration).TotalMinutes));
+        var breakMinutes = hours is { BreakStartTime: { } breakStart, BreakEndTime: { } breakEnd }
+            ? MinutesOverlapping(from, to, breakStart, breakEnd)
+            : Math.Max(0, (int)Math.Ceiling((length - hours.Duration).TotalMinutes));
+        if (breakMinutes >= length.TotalMinutes) {
+            throw new DomainException(
+                $"{hours.BreakStartTime:HH\\:mm}-{hours.BreakEndTime:HH\\:mm} is the break on {date:ddd d MMM}; choose times you'd be working.");
+        }
+
         var duration = length - TimeSpan.FromMinutes(breakMinutes);
         var fraction = Math.Round((decimal)(duration.TotalMinutes / hours.Duration.TotalMinutes), 2);
         return new LeaveDay(date, from, to, breakMinutes, fraction);
+    }
+
+    private static int MinutesOverlapping(TimeOnly from, TimeOnly to, TimeOnly otherFrom, TimeOnly otherTo) {
+        var start = from > otherFrom ? from : otherFrom;
+        var end = to < otherTo ? to : otherTo;
+        return end > start ? (int)(end - start).TotalMinutes : 0;
     }
 }

@@ -24,6 +24,8 @@ public class WorkScheduleConfiguration : IEntityTypeConfiguration<WorkSchedule> 
             day.Property(d => d.StartTime).IsRequired();
             day.Property(d => d.EndTime).IsRequired();
             day.Property(d => d.BreakMinutes).IsRequired();
+            day.Property(d => d.BreakStartTime);
+            day.Ignore(d => d.BreakEndTime);
             day.Ignore(d => d.Duration);
         });
         builder.Navigation(s => s.Days).HasField("_days").UsePropertyAccessMode(PropertyAccessMode.Field);

@@ -469,6 +469,8 @@
     "start": "Début",
     "end": "Fin",
     "breakMinutes": "Pause (min)",
+    "breakStart": "Début de la pause",
+    "breakStartHint": "Facultatif. S'il est indiqué, une demi-journée de congé se termine ou commence à la pause plutôt qu'à la moitié des heures de travail.",
     "dayOff": "Jour libre",
     "weeklyTotal": "Par semaine :",
     "saved": "Horaire enregistré.",

@@ -469,6 +469,8 @@
     "start": "Begin",
     "end": "Einde",
     "breakMinutes": "Pauze (min)",
+    "breakStart": "Pauze begint",
+    "breakStartHint": "Optioneel. Indien ingevuld, eindigt of begint een halve dag verlof aan de pauze in plaats van halverwege de werkuren.",
     "dayOff": "Vrije dag",
     "weeklyTotal": "Per week:",
     "saved": "Uurrooster opgeslagen.",

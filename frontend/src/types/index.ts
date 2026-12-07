@@ -285,6 +285,8 @@ export interface WorkScheduleDay {
   startTime: string; // HH:mm[:ss]
   endTime: string;
   breakMinutes: number;
+  /** When the break starts (HH:mm[:ss]), if known: half-day leave then splits at the break. */
+  breakStartTime?: string | null;
 }
 
 /** Where someone's hours come from: their own schedule, the company's, or the built-in Monday-Friday 9-17. */

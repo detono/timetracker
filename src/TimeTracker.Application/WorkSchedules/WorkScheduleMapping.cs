@@ -8,6 +8,6 @@ internal static class WorkScheduleMapping {
     public static WorkScheduleDto ToDto(this WorkSchedule schedule, Guid? userId, WorkScheduleSource source) => new(
         userId,
         source,
-        schedule.Days.Select(d => new WorkScheduleDayDto(d.DayOfWeek, d.StartTime, d.EndTime, d.BreakMinutes)).ToList(),
+        schedule.Days.Select(d => new WorkScheduleDayDto(d.DayOfWeek, d.StartTime, d.EndTime, d.BreakMinutes, d.BreakStartTime)).ToList(),
         Math.Round(schedule.WeeklyDuration.TotalHours, 2));
 }
